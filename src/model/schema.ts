@@ -1,0 +1,42 @@
+import { z } from 'zod';
+import type { Project } from './types';
+
+const positive = z.number().positive();
+const axis = z.enum(['x', 'y', 'z']);
+
+const templateSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  material: z.string(),
+  thickness: positive,
+  enabled: z.boolean(),
+  builtin: z.boolean(),
+});
+
+const boardSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    templateId: z.string(),
+    length: positive,
+    width: positive,
+    origin: z.object({ x: z.number(), y: z.number(), z: z.number() }),
+    thicknessAxis: axis,
+    lengthAxis: axis,
+  })
+  .refine((board) => board.thicknessAxis !== board.lengthAxis, 'Thickness and length axes must differ');
+
+export const projectSchema = z
+  .object({
+    schemaVersion: z.number().int(),
+    templates: z.array(templateSchema),
+    boards: z.array(boardSchema),
+  })
+  .refine(
+    (project) => project.boards.every((b) => project.templates.some((t) => t.id === b.templateId)),
+    'Every board must use an existing template',
+  ) satisfies z.ZodType<Project>;
+
+export function parseProject(data: unknown): Project {
+  return projectSchema.parse(data);
+}

@@ -1,0 +1,42 @@
+/** All lengths are in millimetres. World axes: x right, y up, z towards the viewer. */
+export type Axis = 'x' | 'y' | 'z';
+
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** Reusable kind of board (material + thickness), defined in the Preparation tab. */
+export interface BoardTemplate {
+  id: string;
+  name: string;
+  material: string;
+  thickness: number;
+  /** Offered when creating a board in the editor. */
+  enabled: boolean;
+  /** Standard template shipped with the app (cannot be deleted). */
+  builtin: boolean;
+}
+
+/**
+ * Axis-aligned board. Its thickness comes from the template; `thicknessAxis` and `lengthAxis`
+ * say along which world axes the thickness and the length lie (the width takes the last one).
+ */
+export interface Board {
+  id: string;
+  name: string;
+  templateId: string;
+  length: number;
+  width: number;
+  /** Corner with the smallest coordinates. */
+  origin: Vec3;
+  thicknessAxis: Axis;
+  lengthAxis: Axis;
+}
+
+export interface Project {
+  schemaVersion: number;
+  templates: BoardTemplate[];
+  boards: Board[];
+}
