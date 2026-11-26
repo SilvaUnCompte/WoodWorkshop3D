@@ -1,0 +1,190 @@
+import {
+  AmbientLight,
+  Box3,
+  Color,
+  DirectionalLight,
+  Fog,
+  GridHelper,
+  type Intersection,
+  Raycaster,
+  Scene,
+  Timer,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import type { EditorFields } from '../model/EditorState';
+import { flatLayout, type FlatPlacement } from '../model/flatLayout';
+import type { Project } from '../model/types';
+import { SCENE_COLORS } from '../theme';
+import { BoardLayer } from './BoardLayer';
+import { CameraRig, type ViewPreset } from './CameraRig';
+import { DimensionLayer, type DimensionActions } from './DimensionLayer';
+
+const GRID_SIZE = 4000;
+/** Fog fades the far grid lines, which would otherwise shimmer. */
+const FOG_NEAR = 2500;
+const FOG_FAR = 8000;
+const GRID_MINOR = 10;
+const GRID_MAJOR = 100;
+const FLAT_ANIMATION_SECONDS = 0.6;
+const EMPTY_SCENE_SIZE = 1000;
+
+/** Owns the Three.js renderer, the scene graph and the render loop (rendering only when needed). */
+export class SceneManager {
+  readonly rig: CameraRig;
+  readonly raycaster = new Raycaster();
+  private readonly renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  private readonly labelRenderer = new CSS2DRenderer();
+  private readonly scene = new Scene();
+  private readonly boards = new BoardLayer();
+  private readonly dimensions: DimensionLayer;
+  private readonly timer = new Timer();
+  private readonly container: HTMLElement;
+  private project?: Project;
+  private editor?: EditorFields;
+  private flat: FlatPlacement[] = [];
+  private needsRender = true;
+  private labelsShowFlat = false;
+  private pendingFit = false;
+
+  constructor(container: HTMLElement, dimensionActions: DimensionActions) {
+    this.container = container;
+    this.renderer.setPixelRatio(window.devicePixelRatio);
+    container.append(this.renderer.domElement);
+    this.labelRenderer.domElement.className = 'label-layer';
+    container.append(this.labelRenderer.domElement);
+    this.dimensions = new DimensionLayer(dimensionActions);
+
+    this.rig = new CameraRig(this.renderer.domElement);
+    this.scene.background = new Color(SCENE_COLORS.background);
+    this.scene.fog = new Fog(SCENE_COLORS.background, FOG_NEAR, FOG_FAR);
+    this.scene.add(new AmbientLight('#ffffff', 1.4));
+    const key = new DirectionalLight('#ffffff', 1.6);
+    key.position.set(1000, 3000, 2000);
+    const fill = new DirectionalLight('#ffffff', 0.5);
+    fill.position.set(-2000, 1000, -1000);
+    const minor = new GridHelper(
+      GRID_SIZE,
+      GRID_SIZE / GRID_MINOR,
+      SCENE_COLORS.gridMinor,
+      SCENE_COLORS.gridMinor,
+    );
+    const major = new GridHelper(
+      GRID_SIZE,
+      GRID_SIZE / GRID_MAJOR,
+      SCENE_COLORS.gridMajor,
+      SCENE_COLORS.gridMajor,
+    );
+    minor.position.y = -0.6;
+    major.position.y = -0.5;
+    this.scene.add(key, fill, minor, major, this.boards.root, this.dimensions.root);
+
+    new ResizeObserver(() => this.resize()).observe(container);
+    this.resize();
+    this.loop();
+  }
+
+  get canvas(): HTMLCanvasElement {
+    return this.renderer.domElement;
+  }
+
+  requestRender(): void {
+    this.needsRender = true;
+  }
+
+  setProject(project: Project): void {
+    this.project = project;
+    this.flat = flatLayout(project);
+    this.boards.rebuild(project, this.flat);
+    this.applyEditor();
+  }
+
+  setEditor(editor: EditorFields): void {
+    this.editor = editor;
+    this.applyEditor();
+  }
+
+  private applyEditor(): void {
+    if (!this.editor || !this.project) return;
+    this.boards.highlight(this.editor.hoveredId, this.editor.selectedId);
+    this.boards.showFace(this.project, this.editor.flat ? undefined : this.editor.hoveredFace);
+    this.rebuildLabels();
+  }
+
+  private rebuildLabels(): void {
+    if (!this.project || !this.editor) return;
+    this.labelsShowFlat = this.boards.isFlat;
+    this.dimensions.rebuild(this.project, this.editor, this.flat, this.labelsShowFlat);
+    this.requestRender();
+  }
+
+  setPreset(preset: ViewPreset): void {
+    this.rig.setPreset(preset);
+    this.requestRender();
+  }
+
+  /** Frames the furniture, or the flat layout when it is shown. */
+  fit(animate = true): void {
+    // The canvas may have just been shown (tab switch): make sure the camera aspect is up to date.
+    this.resize();
+    if (!this.container.clientWidth) {
+      this.pendingFit = true;
+      return;
+    }
+    this.pendingFit = false;
+    let box = this.boards.bounds();
+    if (this.editor?.flat) {
+      box = new Box3();
+      for (const { center, board } of this.flat) {
+        box.expandByPoint(new Vector3(center.x - board.length / 2, 0, center.z - board.width / 2));
+        box.expandByPoint(new Vector3(center.x + board.length / 2, 0, center.z + board.width / 2));
+      }
+    }
+    if (box.isEmpty())
+      box.setFromCenterAndSize(new Vector3(), new Vector3(EMPTY_SCENE_SIZE, 0, EMPTY_SCENE_SIZE));
+    this.rig.fit(box, animate);
+    this.requestRender();
+  }
+
+  /** Points the raycaster at the given screen position. */
+  aim(clientX: number, clientY: number): void {
+    this.scene.updateMatrixWorld();
+    const rect = this.canvas.getBoundingClientRect();
+    const ndc = new Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(ndc, this.rig.camera);
+  }
+
+  /** Closest board under the pointer. */
+  pickBoard(clientX: number, clientY: number): Intersection | undefined {
+    this.aim(clientX, clientY);
+    return this.raycaster.intersectObjects(this.boards.meshes, false)[0];
+  }
+
+  private resize(): void {
+    const { clientWidth: width, clientHeight: height } = this.container;
+    if (!width || !height) return;
+    if (this.pendingFit) requestAnimationFrame(() => this.fit(false));
+    this.renderer.setSize(width, height);
+    this.labelRenderer.setSize(width, height);
+    this.rig.resize(width, height);
+    this.requestRender();
+  }
+
+  private loop = (time?: number): void => {
+    requestAnimationFrame(this.loop);
+    this.timer.update(time);
+    const delta = this.timer.getDelta();
+    const moved = this.rig.update(delta);
+    const animating = this.boards.animate(this.editor?.flat ?? false, delta, FLAT_ANIMATION_SECONDS);
+    if (this.labelsShowFlat !== this.boards.isFlat) this.rebuildLabels();
+    if (!moved && !animating && !this.needsRender) return;
+    this.needsRender = false;
+    this.renderer.render(this.scene, this.rig.camera);
+    this.labelRenderer.render(this.scene, this.rig.camera);
+  };
+}
