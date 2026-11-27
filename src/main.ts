@@ -1,0 +1,93 @@
+import './style.css';
+import { BoardCommands } from './editing/commands';
+import { exportJson, importJson } from './io/projectFiles';
+import { findBoard, resizeBoard } from './model/boards';
+import { createProject } from './model/defaults';
+import { EditorState } from './model/EditorState';
+import { enableAutosave, loadSavedProject } from './model/persistence';
+import { Store } from './model/Store';
+import type { ViewPreset } from './scene/CameraRig';
+import { Interaction } from './scene/Interaction';
+import { SceneManager } from './scene/SceneManager';
+import { createEditorPanel } from './ui/EditorPanel';
+import { createControlsHint, createEditorToolbar } from './ui/EditorToolbar';
+import { createIoBar } from './ui/IoBar';
+import { createPlaceholderPage } from './ui/PlaceholderPage';
+import { createPreparationPage } from './ui/PreparationPage';
+import { registerShortcuts } from './ui/shortcuts';
+import { createTabBar } from './ui/TabBar';
+import { el } from './utils/dom';
+
+const store = new Store(loadSavedProject() ?? createProject());
+const editor = new EditorState();
+enableAutosave(store);
+const commands = new BoardCommands(store, editor);
+
+const app = document.querySelector<HTMLElement>('#app')!;
+const viewport = el('div', { className: 'viewport' });
+const scene = new SceneManager(viewport, {
+  activate: (axis) => editor.set({ editingAxis: axis }),
+  cancel: () => editor.set({ editingAxis: undefined }),
+  commit(axis, value) {
+    const side = editor.state.labelSides[axis] ?? 1;
+    editor.set({ editingAxis: undefined });
+    commands.edit((board) => resizeBoard(board, axis, value, side < 0));
+  },
+});
+new Interaction(viewport, scene, store, editor);
+
+const view = {
+  setPreset: (preset: ViewPreset) => scene.setPreset(preset),
+  fit: () => scene.fit(),
+};
+registerShortcuts(store, editor, commands, view);
+
+app.append(
+  createTabBar(editor),
+  el(
+    'div',
+    { className: 'tab-content editor-tab' },
+    viewport,
+    createEditorToolbar(editor, view),
+    createEditorPanel(store, editor, commands),
+    createControlsHint(),
+  ),
+  el('div', { className: 'tab-content preparation-tab' }, createPreparationPage(store)),
+  el(
+    'div',
+    { className: 'tab-content joints-tab' },
+    createPlaceholderPage('Jointures', 'Liste des contacts entre planches et choix des fixations : à venir.'),
+  ),
+  el(
+    'div',
+    { className: 'tab-content estimates-tab' },
+    createPlaceholderPage('Estimations', 'Liste de débit, vis et superficies : à venir.'),
+  ),
+  createIoBar({ importJson: () => void importJson(store), exportJson: () => exportJson(store) }),
+);
+
+store.onChange((project) => {
+  // Undo can bring back a project where the selection no longer exists.
+  if (!findBoard(project, editor.state.selectedId)) editor.select(undefined);
+  scene.setProject(project);
+});
+
+let previous = editor.state;
+editor.onChange((state) => {
+  app.dataset.tab = state.tab;
+  scene.setEditor(state);
+  if (state.flat !== previous.flat) {
+    scene.setPreset(state.flat ? 'top' : 'iso');
+    scene.fit();
+  }
+  if (state.tab === 'editor' && previous.tab !== 'editor') scene.fit(false);
+  previous = state;
+});
+
+app.dataset.tab = editor.state.tab;
+scene.setProject(store.state);
+scene.setEditor(editor.state);
+// Start where the work is: the editor once the furniture has boards.
+if (store.state.boards.length) editor.set({ tab: 'editor' });
+
+if (import.meta.env.DEV) Object.assign(window, { store, editor, scene });

@@ -1,0 +1,61 @@
+import type { BoardCommands } from '../editing/commands';
+import { TABS, type EditorState } from '../model/EditorState';
+import type { Store } from '../model/Store';
+import type { ViewPreset } from '../scene/CameraRig';
+
+const VIEW_KEYS: Record<string, ViewPreset> = { q: 'iso', f: 'front', s: 'side', t: 'top' };
+
+interface ViewActions {
+  setPreset(preset: ViewPreset): void;
+  fit(): void;
+}
+
+/** All keyboard shortcuts live here. */
+export function registerShortcuts(
+  store: Store,
+  editor: EditorState,
+  commands: BoardCommands,
+  view: ViewActions,
+): void {
+  window.addEventListener('keydown', (event) => {
+    const target = event.target;
+    if (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement
+    ) {
+      return;
+    }
+    const key = event.key.toLowerCase();
+    const ctrl = event.ctrlKey || event.metaKey;
+    const tabIndex = Number(event.key) - 1;
+    const inEditor = editor.state.tab === 'editor';
+    const editing = inEditor && !editor.state.flat;
+
+    if (ctrl && key === 'z') {
+      if (event.shiftKey) store.redo();
+      else store.undo();
+    } else if (ctrl && key === 'y') {
+      store.redo();
+    } else if (!ctrl && tabIndex >= 0 && tabIndex < TABS.length) {
+      editor.set({ tab: TABS[tabIndex] });
+    } else if (inEditor && !ctrl && key in VIEW_KEYS) {
+      view.setPreset(VIEW_KEYS[key]);
+    } else if (inEditor && key === 'home') {
+      view.fit();
+    } else if (inEditor && !ctrl && key === 'p') {
+      editor.toggleFlat();
+    } else if (editing && ctrl && key === 'd') {
+      commands.duplicate();
+    } else if (editing && !ctrl && key === 'r') {
+      commands.rotate(event.shiftKey ? 'x' : 'y');
+    } else if (editing && (key === 'delete' || key === 'backspace')) {
+      commands.remove();
+    } else if (key === 'escape') {
+      editor.set({ selectedId: undefined, flat: false });
+    } else {
+      return;
+    }
+    event.preventDefault();
+  });
+}
