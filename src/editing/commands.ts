@@ -66,6 +66,7 @@ export class BoardCommands {
     if (!selected) return;
     this.store.update((project) => {
       project.boards = project.boards.filter((b) => b.id !== selected.id);
+      project.joints = project.joints.filter((s) => !s.key.split('|').includes(selected.id));
     });
     this.editor.select(undefined);
   }

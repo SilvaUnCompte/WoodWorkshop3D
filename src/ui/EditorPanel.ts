@@ -12,18 +12,18 @@ function boardCard(store: Store, commands: BoardCommands, board: Board): HTMLEle
   return el(
     'div',
     { className: 'card' },
-    textField('Nom', board.name, (name) => commands.edit((b) => (b.name = name))),
+    textField('Name', board.name, (name) => commands.edit((b) => (b.name = name))),
     selectField(
-      'Planche',
+      'Board',
       board.templateId,
       templates.map((t) => [t.id, templateLabel(t)]),
       (templateId) => commands.edit((b) => (b.templateId = templateId)),
     ),
-    numberField('Longueur', board.length, (v) => commands.edit((b) => (b.length = v)), {
+    numberField('Length', board.length, (v) => commands.edit((b) => (b.length = v)), {
       min: MIN_DIMENSION,
     }),
-    numberField('Largeur', board.width, (v) => commands.edit((b) => (b.width = v)), { min: MIN_DIMENSION }),
-    readonlyField('Épaisseur', `${boardThickness(project, board)} mm`),
+    numberField('Width', board.width, (v) => commands.edit((b) => (b.width = v)), { min: MIN_DIMENSION }),
+    readonlyField('Thickness', `${boardThickness(project, board)} mm`),
     el(
       'div',
       { className: 'field-row' },
@@ -34,10 +34,10 @@ function boardCard(store: Store, commands: BoardCommands, board: Board): HTMLEle
       ),
     ),
     actionRow(
-      { text: '↻ Pivoter', onClick: () => commands.rotate('y') },
-      { text: '⤓ Basculer', onClick: () => commands.rotate('x') },
-      { text: 'Dupliquer', onClick: () => commands.duplicate() },
-      { text: 'Supprimer', onClick: () => commands.remove(), danger: true },
+      { text: '↻ Turn', onClick: () => commands.rotate('y') },
+      { text: '⤓ Tip over', onClick: () => commands.rotate('x') },
+      { text: 'Duplicate', onClick: () => commands.duplicate() },
+      { text: 'Delete', onClick: () => commands.remove(), danger: true },
     ),
   );
 }
@@ -48,10 +48,10 @@ function addMenu(store: Store, editor: EditorState, commands: BoardCommands, clo
     return el(
       'div',
       { className: 'add-menu' },
-      el('p', { className: 'muted', textContent: 'Aucune planche cochée.' }),
+      el('p', { className: 'muted', textContent: 'No board checked.' }),
       el('button', {
         className: 'tool-button',
-        textContent: 'Aller à Préparation',
+        textContent: 'Go to Preparation',
         onclick: () => editor.set({ tab: 'preparation' }),
       }),
     );
@@ -84,14 +84,14 @@ export function createEditorPanel(store: Store, editor: EditorState, commands: B
   const addButton = el('button', {
     className: 'add-button',
     textContent: '+',
-    title: 'Ajouter une planche',
+    title: 'Add a board',
     onclick: () => toggleMenu(),
   });
   const list = el('ul', { className: 'item-list' });
 
   const render = () => {
     const project = store.state;
-    title.textContent = `Planches · ${project.boards.length}`;
+    title.textContent = `Boards · ${project.boards.length}`;
     list.replaceChildren(
       ...project.boards.map((board) => {
         const selected = board.id === editor.state.selectedId;
@@ -113,9 +113,7 @@ export function createEditorPanel(store: Store, editor: EditorState, commands: B
       }),
     );
     if (!project.boards.length) {
-      list.append(
-        el('li', { className: 'empty', textContent: 'Aucune planche. Clique sur + pour commencer.' }),
-      );
+      list.append(el('li', { className: 'empty', textContent: 'No board yet. Click + to start.' }));
     }
     list.querySelector('li.selected')?.scrollIntoView({ block: 'nearest' });
     if (menuOpen) toggleMenu(true);

@@ -1,9 +1,10 @@
 import './style.css';
 import { BoardCommands } from './editing/commands';
 import { exportJson, importJson } from './io/projectFiles';
+import { exportCutListCsv, exportReport } from './io/report';
 import { findBoard, resizeBoard } from './model/boards';
 import { createProject } from './model/defaults';
-import { EditorState } from './model/EditorState';
+import { EditorState, type Tab } from './model/EditorState';
 import { enableAutosave, loadSavedProject } from './model/persistence';
 import { Store } from './model/Store';
 import type { ViewPreset } from './scene/CameraRig';
@@ -12,7 +13,9 @@ import { SceneManager } from './scene/SceneManager';
 import { createEditorPanel } from './ui/EditorPanel';
 import { createControlsHint, createEditorToolbar } from './ui/EditorToolbar';
 import { createIoBar } from './ui/IoBar';
-import { createPlaceholderPage } from './ui/PlaceholderPage';
+import { createEstimatesPage } from './ui/EstimatesPage';
+import { createIssueConsole } from './ui/IssueConsole';
+import { createJointsPanel } from './ui/JointsPanel';
 import { createPreparationPage } from './ui/PreparationPage';
 import { registerShortcuts } from './ui/shortcuts';
 import { createTabBar } from './ui/TabBar';
@@ -46,24 +49,28 @@ app.append(
   createTabBar(editor),
   el(
     'div',
-    { className: 'tab-content editor-tab' },
+    { className: 'tab-content workspace' },
     viewport,
-    createEditorToolbar(editor, view),
-    createEditorPanel(store, editor, commands),
-    createControlsHint(),
+    el(
+      'div',
+      { className: 'only-editor' },
+      createEditorToolbar(editor, view),
+      createEditorPanel(store, editor, commands),
+      el('div', { className: 'bottom-left' }, createIssueConsole(store, editor), createControlsHint()),
+    ),
+    el('div', { className: 'only-joints' }, createJointsPanel(store, editor)),
   ),
   el('div', { className: 'tab-content preparation-tab' }, createPreparationPage(store)),
   el(
     'div',
-    { className: 'tab-content joints-tab' },
-    createPlaceholderPage('Jointures', 'Liste des contacts entre planches et choix des fixations : à venir.'),
-  ),
-  el(
-    'div',
     { className: 'tab-content estimates-tab' },
-    createPlaceholderPage('Estimations', 'Liste de débit, vis et superficies : à venir.'),
+    createEstimatesPage(store, { exportCsv: () => exportCutListCsv(store) }),
   ),
-  createIoBar({ importJson: () => void importJson(store), exportJson: () => exportJson(store) }),
+  createIoBar({
+    importJson: () => void importJson(store),
+    exportJson: () => exportJson(store),
+    exportReport: () => void exportReport(store),
+  }),
 );
 
 store.onChange((project) => {
@@ -80,7 +87,8 @@ editor.onChange((state) => {
     scene.setPreset(state.flat ? 'top' : 'iso');
     scene.fit();
   }
-  if (state.tab === 'editor' && previous.tab !== 'editor') scene.fit(false);
+  const inWorkspace = (tab: Tab) => tab === 'editor' || tab === 'joints';
+  if (inWorkspace(state.tab) && !inWorkspace(previous.tab)) scene.fit(false);
   previous = state;
 });
 

@@ -12,8 +12,8 @@ function usageBadge(store: Store, template: BoardTemplate): HTMLElement | null {
   const warn = !template.enabled;
   return el('span', {
     className: warn ? 'badge warn' : 'badge',
-    textContent: `${count} planche${count > 1 ? 's' : ''}`,
-    title: warn ? 'Décochée mais utilisée dans le meuble' : 'Planches du meuble utilisant ce modèle',
+    textContent: `${count} board${count > 1 ? 's' : ''}`,
+    title: warn ? 'Unchecked but used in the furniture' : 'Boards of the furniture using this template',
   });
 }
 
@@ -75,7 +75,7 @@ function customRow(store: Store, template: BoardTemplate): HTMLElement {
   const remove = () => {
     const count = boardsUsing(store.state, template.id);
     if (count) {
-      toast(`Utilisée par ${count} planche${count > 1 ? 's' : ''} : supprime-les d'abord`, 'error');
+      toast(`Used by ${count} board${count > 1 ? 's' : ''}: delete them first`, 'error');
       return;
     }
     store.update((project) => {
@@ -89,7 +89,7 @@ function customRow(store: Store, template: BoardTemplate): HTMLElement {
     inlineInput(template.name, (name) => edit((t) => (t.name = name)), { className: 'name' }),
     inlineInput(template.material, (material) => edit((t) => (t.material = material)), {
       className: 'material',
-      placeholder: 'Matériau',
+      placeholder: 'Material',
     }),
     inlineInput(template.thickness, (value) => edit((t) => (t.thickness = Number(value))), {
       type: 'number',
@@ -99,19 +99,19 @@ function customRow(store: Store, template: BoardTemplate): HTMLElement {
     }),
     el('span', { className: 'unit', textContent: 'mm' }),
     usageBadge(store, template),
-    el('button', { className: 'icon-button danger', textContent: '×', title: 'Supprimer', onclick: remove }),
+    el('button', { className: 'icon-button danger', textContent: '×', title: 'Delete', onclick: remove }),
   );
 }
 
 function addForm(store: Store): HTMLElement {
-  const name = el('input', { placeholder: 'Nom (ex. Tasseau pin)', required: true });
-  const material = el('input', { placeholder: 'Matériau' });
+  const name = el('input', { placeholder: 'Name (e.g. Pine batten)', required: true });
+  const material = el('input', { placeholder: 'Material' });
   material.setAttribute('list', MATERIALS_LIST_ID);
   const thickness = el('input', {
     type: 'number',
     min: '1',
     step: '0.5',
-    placeholder: 'Ép.',
+    placeholder: 'Thick.',
     required: true,
   });
   const form = el(
@@ -121,7 +121,7 @@ function addForm(store: Store): HTMLElement {
     material,
     thickness,
     el('span', { className: 'unit', textContent: 'mm' }),
-    el('button', { className: 'tool-button primary', type: 'submit', textContent: 'Ajouter' }),
+    el('button', { className: 'tool-button primary', type: 'submit', textContent: 'Add' }),
   );
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -148,7 +148,7 @@ export function createPreparationPage(store: Store): HTMLElement {
     const customs = store.state.templates.filter((t) => !t.builtin);
     custom.replaceChildren(
       ...customs.map((t) => customRow(store, t)),
-      customs.length ? '' : el('p', { className: 'muted', textContent: 'Aucune planche personnalisée.' }),
+      customs.length ? '' : el('p', { className: 'muted', textContent: 'No custom board yet.' }),
       addForm(store),
     );
     const names = new Set(store.state.templates.map((t) => t.material));
@@ -159,16 +159,16 @@ export function createPreparationPage(store: Store): HTMLElement {
   return el(
     'section',
     { className: 'page preparation' },
-    el('h1', { textContent: 'Planches disponibles' }),
+    el('h1', { textContent: 'Available boards' }),
     el('p', {
       className: 'muted',
       textContent:
-        "Coche les planches utilisables : elles seront proposées à la création d'une planche dans l'éditeur. " +
-        'Longueur et largeur se règlent ensuite sur chaque planche.',
+        'Check the boards you can use: they are offered when adding a board in the editor. ' +
+        'Length and width are then set on each board.',
     }),
-    el('h2', { textContent: 'Standards' }),
+    el('h2', { textContent: 'Standard' }),
     standard,
-    el('h2', { textContent: 'Personnalisées' }),
+    el('h2', { textContent: 'Custom' }),
     custom,
     materials,
   );

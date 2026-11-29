@@ -8,23 +8,23 @@ interface ToolbarActions {
 }
 
 const VIEWS: [ViewPreset, string, string][] = [
-  ['iso', '3D', 'Vue 3D (Q)'],
-  ['front', 'Face', 'Vue de face (F)'],
-  ['side', 'Côté', 'Vue de côté (S)'],
-  ['top', 'Dessus', 'Vue de dessus (T)'],
+  ['iso', '3D', '3D view (Q)'],
+  ['front', 'Front', 'Front view (F)'],
+  ['side', 'Side', 'Side view (S)'],
+  ['top', 'Top', 'Top view (T)'],
 ];
 
 /** Left toolbar of the editor: flat layout toggle, view presets, recentre. */
 export function createEditorToolbar(editor: EditorState, actions: ToolbarActions): HTMLElement {
   const flatButton = el('button', {
     className: 'tool-button flat-button',
-    textContent: '▭ Mise à plat',
-    title: 'Montre les planches à plat avec leurs dimensions (P)',
+    textContent: '▭ Lay flat',
+    title: 'Shows every board laid flat with its dimensions (P)',
     onclick: () => editor.toggleFlat(),
   });
   editor.onChange((state) => {
     flatButton.classList.toggle('active', state.flat);
-    flatButton.textContent = state.flat ? '◰ Retour au meuble' : '▭ Mise à plat';
+    flatButton.textContent = state.flat ? '◰ Back to furniture' : '▭ Lay flat';
   });
   return el(
     'div',
@@ -39,8 +39,8 @@ export function createEditorToolbar(editor: EditorState, actions: ToolbarActions
     ),
     el('button', {
       className: 'tool-button',
-      textContent: '⌖ Recentrer',
-      title: 'Recentrer (Home)',
+      textContent: '⌖ Recenter',
+      title: 'Recenter (Home)',
       onclick: actions.fit,
     }),
   );
@@ -51,8 +51,8 @@ export function createControlsHint(): HTMLElement {
   return el(
     'div',
     { className: 'controls-hint' },
-    'Clic gauche : sélectionner · glisser une grande face : déplacer · glisser un chant : étirer',
+    'Click: select · drag a large face: move · drag an edge: stretch',
     el('br'),
-    'Ctrl : vertical · Shift : un seul axe · Alt : sans aimant · glisser le vide : orbite · clic droit : panoramique',
+    'Ctrl: vertical · Shift: one axis · Alt: no magnet · drag empty space: orbit · right drag: pan',
   );
 }

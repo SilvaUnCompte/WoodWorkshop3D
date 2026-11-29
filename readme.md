@@ -1,64 +1,66 @@
 # Woodworkshop3D
 
-Modélisation de meubles en planches, dans le navigateur, avec un rendu « blueprint » sombre. On choisit les planches disponibles, on assemble le meuble en 3D, puis on obtient la liste de débit.
+Design furniture made of boards, in the browser, with a dark blueprint look. Pick the boards you can use, assemble the piece in 3D, choose how the joints are fastened and get the cut list, the screws and the areas to paint.
 
-## Démarrer
+## Getting started
 
-Node 20.19 ou plus récent.
+You need Node 20.19 or later.
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run build    # build de production dans dist/
+npm run build    # production build in dist/
 ```
 
-## Onglets
+## Tabs
 
-1. **Préparation** : les modèles de planches (matériau + épaisseur). Les standards sont décochés par défaut ; on coche ceux qu'on veut utiliser et on peut ajouter des modèles personnalisés.
-2. **Éditeur** : le meuble en 3D.
-   - `+` dans le panneau de droite ajoute une planche d'un modèle coché, collée à la planche sélectionnée.
-   - Cliquer une planche la sélectionne. Glisser une **grande face** la déplace, glisser un **chant** l'étire ; la cote affichée est cliquable pour taper la valeur.
-   - Les faces s'aimantent entre elles (face contre face et affleurement). `Alt` désactive l'aimant, `Shift` bloque sur un axe, `Ctrl` déplace verticalement.
-   - **Mise à plat** pose toutes les planches au sol avec leurs dimensions.
-3. **Jointures** : à venir.
-4. **Estimations** : à venir.
+1. **Preparation**: board templates (material + thickness). Standard ones are unchecked by default: check those you can use, and add your own custom templates.
+2. **Editor**: the furniture in 3D.
+   - `+` in the right panel adds a board from a checked template, against the selected board.
+   - Click a board to select it. Drag a **large face** to move it, drag an **edge** to stretch it; click the dimension label to type the value.
+   - Faces snap to each other (face to face and flush edges). `Alt` disables the magnet, `Shift` locks one axis, `Ctrl` moves vertically.
+   - **Lay flat** puts every board on the floor with its dimensions.
+   - The console at the bottom left lists overlapping boards, floating boards and boards using an unchecked template. Click a line to select the board.
+3. **Joints**: every pair of boards in contact, detected automatically. Choose screws, pocket screws, dowels or glue only; the fastener count (one every 15 cm, at least 2) and the screw size (about 2.5 × the board it goes through) are computed and can be overridden.
+4. **Estimates**: cut list drawn to scale, fastener shopping list, board area and paint area (hover the `i` for the difference). `Cut list (CSV)` exports the cut list for a spreadsheet.
 
-Tout est sauvegardé automatiquement dans le navigateur. Import / export JSON en bas à droite.
+Everything is saved in the browser automatically. Bottom right: JSON import / export, and **Export report** for a PDF of the Estimates tab.
 
-## Raccourcis
+## Shortcuts
 
-| Touche | Action |
+| Key | Action |
 | --- | --- |
-| `1` … `4` | Changer d'onglet |
-| `Q` / `F` / `S` / `T` | Vue 3D / face / côté / dessus |
-| `Home` | Recentrer |
-| `P` | Mise à plat |
-| `R` / `Shift+R` | Pivoter / basculer la planche |
-| `Ctrl+D` | Dupliquer |
-| `Suppr` | Supprimer |
-| `Ctrl+Z` / `Ctrl+Y` | Annuler / rétablir |
-| Glisser le vide / clic droit / molette | Orbite / panoramique / zoom |
+| `1` … `4` | Switch tab |
+| `Q` / `F` / `S` / `T` | 3D / front / side / top view |
+| `Home` | Recenter |
+| `P` | Lay flat |
+| `R` / `Shift+R` | Turn / tip over the selected board |
+| `Ctrl+D` | Duplicate |
+| `Delete` | Delete |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
+| Drag empty space / right drag / wheel | Orbit / pan / zoom |
 
 ## GitHub Pages
 
-Le workflow `.github/workflows/deploy.yml` build et publie le site à chaque push sur `main`. Une seule chose à faire dans le dépôt : **Settings > Pages > Source : GitHub Actions**.
+`.github/workflows/deploy.yml` lints, builds and publishes the site on every push to `main`. One-time setup in the repository: **Settings > Pages > Source: GitHub Actions**.
 
-Points d'attention déjà gérés :
+Already taken care of:
 
-- `base: './'` dans `vite.config.ts` : les assets sont en chemins relatifs, donc le site marche sous `https://<user>.github.io/<repo>/` sans coder le nom du dépôt.
-- Pas de routeur : les onglets sont un état interne, il n'y a donc pas de 404 au rechargement (Pages ne sait pas réécrire les routes d'une SPA).
-- La clé localStorage est préfixée (`woodworkshop3d/…`) car tous les sites Pages d'un même compte partagent la même origine.
-- Les imports doivent respecter la casse exacte des fichiers : le build tourne sous Linux, sensible à la casse, contrairement à Windows.
+- `base: './'` in `vite.config.ts`: assets use relative paths, so the site works under `https://<user>.github.io/<repo>/` without hard-coding the repository name.
+- No router: tabs are internal state, so reloading never hits a 404 (Pages cannot rewrite SPA routes).
+- The localStorage key is prefixed (`woodworkshop3d/…`) because every Pages site of an account shares the same origin.
+- Imports must match file names case-sensitively: the build runs on Linux, unlike Windows.
 
-## Sous le capot
+## Under the hood
 
-Vite, TypeScript, Three.js, [camera-controls](https://github.com/yomotsu/camera-controls), [zod](https://zod.dev) pour valider les imports et [mitt](https://github.com/developit/mitt) pour les événements. Pas de framework UI. Toutes les longueurs sont en millimètres.
+Vite, TypeScript and Three.js, with [camera-controls](https://github.com/yomotsu/camera-controls) for the camera, [zod](https://zod.dev) to validate imported files, [mitt](https://github.com/developit/mitt) for events and [jsPDF](https://github.com/parallax/jsPDF) (loaded on demand) for the report. No UI framework. All lengths are in millimetres.
 
 ```
 src/
-  model/     données, store (undo/redo), sauvegarde, modèles standards, mise à plat
-  scene/     rendu Three.js, caméra, interactions (déplacement, extrusion), cotes
-  editing/   commandes sur les planches (ajout, rotation, duplication…)
-  ui/        onglets, panneaux, raccourcis
-  utils/     DOM, téléchargement, aimantation
+  model/     data, store (undo/redo), autosave, templates, joints, estimates, validation, flat layout
+  scene/     Three.js rendering, camera, interactions (move, stretch), dimension labels
+  editing/   board commands (add, turn, duplicate…)
+  io/        JSON import / export, PDF report, CSV cut list
+  ui/        tabs, panels, shortcuts
+  utils/     DOM, downloads, snapping, formatting
 ```

@@ -35,8 +35,20 @@ export interface Board {
   lengthAxis: Axis;
 }
 
+export type FastenerKind = 'screw' | 'pocket' | 'dowel' | 'glue';
+
+/** User choices for the joint between two boards (the joint itself is detected from the geometry). */
+export interface JointSetting {
+  /** Ids of the two boards, sorted, joined by '|'. */
+  key: string;
+  kind?: FastenerKind;
+  /** Overrides the automatic fastener count. */
+  count?: number;
+}
+
 export interface Project {
   schemaVersion: number;
   templates: BoardTemplate[];
   boards: Board[];
+  joints: JointSetting[];
 }

@@ -31,6 +31,15 @@ export const projectSchema = z
     schemaVersion: z.number().int(),
     templates: z.array(templateSchema),
     boards: z.array(boardSchema),
+    joints: z
+      .array(
+        z.object({
+          key: z.string(),
+          kind: z.enum(['screw', 'pocket', 'dowel', 'glue']).optional(),
+          count: z.number().int().nonnegative().optional(),
+        }),
+      )
+      .default([]),
   })
   .refine(
     (project) => project.boards.every((b) => project.templates.some((t) => t.id === b.templateId)),

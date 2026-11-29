@@ -2,13 +2,13 @@ import type { BoardTemplate, Project } from './types';
 
 export const SCHEMA_VERSION = 1;
 
-/** Common thicknesses (mm) found in French DIY stores. */
+/** Common thicknesses (mm) found in DIY stores. */
 const STANDARD_BOARDS: [material: string, thicknesses: number[]][] = [
-  ['Pin massif', [18, 22, 27]],
-  ['Chêne massif', [20, 27]],
-  ['Contreplaqué', [5, 10, 15, 18]],
+  ['Solid pine', [18, 22, 27]],
+  ['Solid oak', [20, 27]],
+  ['Plywood', [5, 10, 15, 18]],
   ['MDF', [10, 16, 19]],
-  ['Mélaminé', [16, 19]],
+  ['Melamine', [16, 19]],
   ['OSB', [12, 18]],
 ];
 
@@ -26,5 +26,5 @@ export function standardTemplates(): BoardTemplate[] {
 }
 
 export function createProject(): Project {
-  return { schemaVersion: SCHEMA_VERSION, templates: standardTemplates(), boards: [] };
+  return { schemaVersion: SCHEMA_VERSION, templates: standardTemplates(), boards: [], joints: [] };
 }

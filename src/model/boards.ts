@@ -60,6 +60,12 @@ export const boxCenter = (box: Box): Vec3 => ({
   z: (box.min.z + box.max.z) / 2,
 });
 
+/** Rectangle of one face of the box: `sign` picks the min or max side along `axis`. */
+export function facePatch(box: Box, axis: Axis, sign: 1 | -1): Box {
+  const coordinate = sign > 0 ? box.max[axis] : box.min[axis];
+  return { min: { ...box.min, [axis]: coordinate }, max: { ...box.max, [axis]: coordinate } };
+}
+
 /** Resizes the board along `axis`. The face on the other side stays in place. */
 export function resizeBoard(board: Board, axis: Axis, value: number, fromMin: boolean): void {
   const dimension = dimensionOn(board, axis);

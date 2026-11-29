@@ -15,11 +15,11 @@ export async function importJson(store: Store): Promise<boolean> {
   const text = await pickTextFile('.json,application/json');
   try {
     store.replace(parseProject(JSON.parse(text)));
-    toast('Projet importé');
+    toast('Project imported');
     return true;
   } catch (error) {
     console.warn('Invalid project file', error);
-    toast("Fichier invalide : ce n'est pas un projet Woodworkshop3D", 'error');
+    toast('Invalid file: this is not a Woodworkshop3D project', 'error');
     return false;
   }
 }

@@ -23,6 +23,8 @@ export interface EditorFields {
   editingAxis?: Axis;
   /** Boards laid flat with their dimensions. */
   flat: boolean;
+  /** Joint hovered in the Joints tab. */
+  highlightedJoint?: string;
 }
 
 type EditorEvents = { change: EditorFields };
@@ -46,6 +48,8 @@ export class EditorState {
     const keys = Object.keys(patch) as (keyof EditorFields)[];
     if (keys.every((key) => same(patch[key], this.fields[key]))) return;
     const next = { ...this.fields, ...patch };
+    // The flat layout only exists in the editor.
+    if (next.tab !== 'editor') next.flat = false;
     if (next.selectedId !== this.fields.selectedId) {
       next.labelSides = {};
       next.editingAxis = undefined;

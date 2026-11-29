@@ -15,7 +15,9 @@ import {
 } from 'three';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import type { EditorFields } from '../model/EditorState';
+import { boardBox, facePatch, findBoard } from '../model/boards';
 import { flatLayout, type FlatPlacement } from '../model/flatLayout';
+import { detectJoints, type Joint } from '../model/joints';
 import type { Project } from '../model/types';
 import { SCENE_COLORS } from '../theme';
 import { BoardLayer } from './BoardLayer';
@@ -45,6 +47,7 @@ export class SceneManager {
   private project?: Project;
   private editor?: EditorFields;
   private flat: FlatPlacement[] = [];
+  private joints: Joint[] = [];
   private needsRender = true;
   private labelsShowFlat = false;
   private pendingFit = false;
@@ -97,6 +100,7 @@ export class SceneManager {
   setProject(project: Project): void {
     this.project = project;
     this.flat = flatLayout(project);
+    this.joints = detectJoints(project);
     this.boards.rebuild(project, this.flat);
     this.applyEditor();
   }
@@ -108,8 +112,20 @@ export class SceneManager {
 
   private applyEditor(): void {
     if (!this.editor || !this.project) return;
-    this.boards.highlight(this.editor.hoveredId, this.editor.selectedId);
-    this.boards.showFace(this.project, this.editor.flat ? undefined : this.editor.hoveredFace);
+    const { tab, flat, hoveredId, hoveredFace, selectedId, highlightedJoint } = this.editor;
+    if (tab === 'joints') {
+      const joint = this.joints.find((j) => j.key === highlightedJoint);
+      this.boards.highlight(undefined, joint ? [joint.through.id, joint.into.id] : []);
+      this.boards.showPatch(joint?.contact);
+    } else {
+      const board = hoveredFace && findBoard(this.project, hoveredFace.boardId);
+      this.boards.highlight(hoveredId, selectedId ? [selectedId] : []);
+      this.boards.showPatch(
+        !flat && board
+          ? facePatch(boardBox(this.project, board), hoveredFace.axis, hoveredFace.sign)
+          : undefined,
+      );
+    }
     this.rebuildLabels();
   }
 
@@ -134,9 +150,15 @@ export class SceneManager {
       return;
     }
     this.pendingFit = false;
-    let box = this.boards.bounds();
-    if (this.editor?.flat) {
-      box = new Box3();
+    const box = new Box3();
+    const project = this.project;
+    if (!this.editor?.flat) {
+      // From the model, not the meshes: they may still be moving back from the flat layout.
+      for (const board of project?.boards ?? []) {
+        const { min, max } = boardBox(project!, board);
+        box.expandByPoint(new Vector3(min.x, min.y, min.z)).expandByPoint(new Vector3(max.x, max.y, max.z));
+      }
+    } else {
       for (const { center, board } of this.flat) {
         box.expandByPoint(new Vector3(center.x - board.length / 2, 0, center.z - board.width / 2));
         box.expandByPoint(new Vector3(center.x + board.length / 2, 0, center.z + board.width / 2));

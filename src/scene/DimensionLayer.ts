@@ -36,7 +36,7 @@ export class DimensionLayer {
   rebuild(project: Project, editor: EditorFields, flat: FlatPlacement[], showFlat: boolean): void {
     clearGroup(this.root);
     if (showFlat) this.buildFlatLabels(project, flat);
-    else if (!editor.flat) this.buildSelectionLabels(project, editor);
+    else if (!editor.flat && editor.tab === 'editor') this.buildSelectionLabels(project, editor);
   }
 
   private buildSelectionLabels(project: Project, editor: EditorFields): void {
