@@ -1,8 +1,6 @@
 import {
-  AmbientLight,
   Box3,
   Color,
-  DirectionalLight,
   Fog,
   GridHelper,
   type Intersection,
@@ -23,6 +21,7 @@ import { SCENE_COLORS } from '../theme';
 import { BoardLayer } from './BoardLayer';
 import { CameraRig, type ViewPreset } from './CameraRig';
 import { DimensionLayer, type DimensionActions } from './DimensionLayer';
+import { addLights } from './three-utils';
 
 const GRID_SIZE = 4000;
 /** Fog fades the far grid lines, which would otherwise shimmer. */
@@ -32,6 +31,8 @@ const GRID_MINOR = 10;
 const GRID_MAJOR = 100;
 const FLAT_ANIMATION_SECONDS = 0.6;
 const EMPTY_SCENE_SIZE = 1000;
+/** Context (mm) kept around a joint the camera focuses on. */
+const JOINT_FOCUS_MARGIN = 100;
 
 /** Owns the Three.js renderer, the scene graph and the render loop (rendering only when needed). */
 export class SceneManager {
@@ -63,11 +64,7 @@ export class SceneManager {
     this.rig = new CameraRig(this.renderer.domElement);
     this.scene.background = new Color(SCENE_COLORS.background);
     this.scene.fog = new Fog(SCENE_COLORS.background, FOG_NEAR, FOG_FAR);
-    this.scene.add(new AmbientLight('#ffffff', 1.4));
-    const key = new DirectionalLight('#ffffff', 1.6);
-    key.position.set(1000, 3000, 2000);
-    const fill = new DirectionalLight('#ffffff', 0.5);
-    fill.position.set(-2000, 1000, -1000);
+    addLights(this.scene);
     const minor = new GridHelper(
       GRID_SIZE,
       GRID_SIZE / GRID_MINOR,
@@ -82,7 +79,7 @@ export class SceneManager {
     );
     minor.position.y = -0.6;
     major.position.y = -0.5;
-    this.scene.add(key, fill, minor, major, this.boards.root, this.dimensions.root);
+    this.scene.add(minor, major, this.boards.root, this.dimensions.root);
 
     new ResizeObserver(() => this.resize()).observe(container);
     this.resize();
@@ -112,18 +109,16 @@ export class SceneManager {
 
   private applyEditor(): void {
     if (!this.editor || !this.project) return;
-    const { tab, flat, hoveredId, hoveredFace, selectedId, highlightedJoint } = this.editor;
+    const { tab, flat, hoveredId, hoveredFace, selectedId, hoveredJoint, selectedJoint } = this.editor;
     if (tab === 'joints') {
-      const joint = this.joints.find((j) => j.key === highlightedJoint);
+      const joint = this.joints.find((j) => j.key === (hoveredJoint ?? selectedJoint));
       this.boards.highlight(undefined, joint ? [joint.through.id, joint.into.id] : []);
-      this.boards.showPatch(joint?.contact);
+      this.boards.showPatches(joint ? [joint.contact] : [], true);
     } else {
       const board = hoveredFace && findBoard(this.project, hoveredFace.boardId);
       this.boards.highlight(hoveredId, selectedId ? [selectedId] : []);
-      this.boards.showPatch(
-        !flat && board
-          ? facePatch(boardBox(this.project, board), hoveredFace.axis, hoveredFace.sign)
-          : undefined,
+      this.boards.showPatches(
+        !flat && board ? [facePatch(boardBox(this.project, board), hoveredFace.axis, hoveredFace.sign)] : [],
       );
     }
     this.rebuildLabels();
@@ -167,6 +162,16 @@ export class SceneManager {
     if (box.isEmpty())
       box.setFromCenterAndSize(new Vector3(), new Vector3(EMPTY_SCENE_SIZE, 0, EMPTY_SCENE_SIZE));
     this.rig.fit(box, animate);
+    this.requestRender();
+  }
+
+  /** Frames a joint closely, keeping the viewing angle. */
+  focusJoint(key: string): void {
+    const joint = this.joints.find((j) => j.key === key);
+    if (!joint) return;
+    const { min, max } = joint.contact;
+    const box = new Box3(new Vector3(min.x, min.y, min.z), new Vector3(max.x, max.y, max.z));
+    this.rig.fit(box.expandByScalar(JOINT_FOCUS_MARGIN));
     this.requestRender();
   }
 

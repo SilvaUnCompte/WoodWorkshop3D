@@ -1,18 +1,8 @@
-import { boardThickness, findTemplate } from './boards';
-import type { Joint } from './joints';
+import { boardThickness, dimensionOn, findTemplate } from './boards';
+import type { Fastener, Joint } from './joints';
 import type { BoardTemplate, Project } from './types';
 
 const MM2_PER_M2 = 1_000_000;
-
-/** Shown as tooltips and in the exported report. */
-export const AREA_EXPLANATIONS = {
-  board:
-    'Boards seen as flat sheets: length × width of each board, one face only. ' +
-    'This is the amount of material to buy.',
-  paint:
-    'Boards seen as volumes: all 6 faces of each board (both sides and the edges), minus the faces ' +
-    'hidden against another board. This is the surface to paint or varnish, for one coat.',
-};
 
 export interface CutItem {
   /** Longest side first. */
@@ -20,6 +10,8 @@ export interface CutItem {
   width: number;
   thickness: number;
   names: string[];
+  /** Longer than in the 3D model, to fit in a groove slide. */
+  adjusted: boolean;
 }
 
 export interface CutGroup {
@@ -31,8 +23,7 @@ export interface CutGroup {
 
 export interface Estimates {
   cutList: CutGroup[];
-  /** Fastener reference -> quantity. */
-  fasteners: [reference: string, quantity: number][];
+  fasteners: [fastener: Fastener, quantity: number][];
   /** Boards seen as 2D sheets: one face each, m². */
   boardArea: number;
   /** Every visible face of the furniture: the 6 faces of each board minus the faces hidden by joints, m². */
@@ -42,24 +33,27 @@ export interface Estimates {
 export function computeEstimates(project: Project, joints: Joint[]): Estimates {
   const groups = new Map<string, CutGroup>();
   let paint = 0;
+  const sizes = cutSizes(project, joints);
   for (const board of project.boards) {
     const template = findTemplate(project, board.templateId)!;
     const thickness = boardThickness(project, board);
-    const [length, width] = [board.length, board.width].sort((a, b) => b - a);
+    const { length, width, adjusted } = sizes.get(board.id)!;
     const group = groups.get(template.id) ?? { template, items: [], area: 0 };
     groups.set(template.id, group);
     const same = group.items.find((i) => i.length === length && i.width === width);
     if (same) same.names.push(board.name);
-    else group.items.push({ length, width, thickness, names: [board.name] });
+    else group.items.push({ length, width, thickness, names: [board.name], adjusted });
     group.area += (length * width) / MM2_PER_M2;
     paint += 2 * (length * width + length * thickness + width * thickness);
   }
   // A contact hides a patch on both boards.
   for (const joint of joints) paint -= 2 * joint.contact.area;
 
-  const fasteners = new Map<string, number>();
+  const fasteners = new Map<string, [Fastener, number]>();
   for (const { fastener, count } of joints) {
-    if (fastener) fasteners.set(fastener.reference, (fasteners.get(fastener.reference) ?? 0) + count);
+    if (!fastener || !count) continue;
+    const key = `${fastener.kind} ${fastener.size}`;
+    fasteners.set(key, [fastener, (fasteners.get(key)?.[1] ?? 0) + count]);
   }
   const templateOrder = project.templates.map((t) => t.id);
   const cutList = [...groups.values()]
@@ -67,8 +61,33 @@ export function computeEstimates(project: Project, joints: Joint[]): Estimates {
     .map((g) => ({ ...g, items: g.items.sort((a, b) => b.length * b.width - a.length * a.width) }));
   return {
     cutList,
-    fasteners: [...fasteners].sort(([a], [b]) => a.localeCompare(b)),
+    fasteners: [...fasteners].sort(([a], [b]) => a.localeCompare(b)).map(([, entry]) => entry),
     boardArea: cutList.reduce((sum, g) => sum + g.area, 0),
     paintArea: paint / MM2_PER_M2,
   };
+}
+
+export interface CutSize {
+  /** Longest side first. */
+  length: number;
+  width: number;
+  /** Longer than in the 3D model, to fit in a groove slide. */
+  adjusted: boolean;
+}
+
+/** Size to cut each board to, by board id: the 3D size plus the part hidden in groove slides. */
+export function cutSizes(project: Project, joints: Joint[]): Map<string, CutSize> {
+  const extra = new Map(project.boards.map((b) => [b.id, { length: 0, width: 0 }]));
+  for (const { slide, contact } of joints) {
+    if (!slide) continue;
+    const dimension = dimensionOn(slide.slider, contact.axis);
+    if (dimension !== 'thickness') extra.get(slide.slider.id)![dimension] += slide.depth;
+  }
+  return new Map(
+    project.boards.map((board) => {
+      const added = extra.get(board.id)!;
+      const [length, width] = [board.length + added.length, board.width + added.width].sort((a, b) => b - a);
+      return [board.id, { length, width, adjusted: added.length + added.width > 0 }];
+    }),
+  );
 }

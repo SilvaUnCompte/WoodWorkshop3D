@@ -1,5 +1,6 @@
-import { templateLabel } from '../model/boards';
-import { AREA_EXPLANATIONS, computeEstimates, type CutGroup, type Estimates } from '../model/estimates';
+import { t } from '../i18n';
+import { fastenerLabel, templateLabel } from '../i18n/labels';
+import { computeEstimates, type CutGroup, type Estimates } from '../model/estimates';
 import { detectJoints } from '../model/joints';
 import type { Store } from '../model/Store';
 import { el } from '../utils/dom';
@@ -7,6 +8,11 @@ import { formatArea } from '../utils/format';
 
 /** Width (px) of the longest board in the cut list drawings. */
 const DRAWING_MAX_PX = 160;
+
+interface EstimatesActions {
+  exportCsv(): void;
+  openManual(): void;
+}
 
 function tile(label: string, value: string, tooltip?: string): HTMLElement {
   return el(
@@ -24,7 +30,8 @@ function tile(label: string, value: string, tooltip?: string): HTMLElement {
   );
 }
 
-function boardDrawing(length: number, width: number, scale: number): SVGSVGElement {
+/** Board outline drawn to scale. */
+export function boardDrawing(length: number, width: number, scale: number): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const w = Math.max(2, length * scale);
   const h = Math.max(2, width * scale);
@@ -52,7 +59,11 @@ function cutGroup(group: CutGroup, scale: number): HTMLElement {
         'div',
         { className: 'cut-item' },
         el('div', { className: 'cut-drawing' }, boardDrawing(item.length, item.width, scale)),
-        el('span', { className: 'cut-size', textContent: `${item.length} × ${item.width}` }),
+        el('span', {
+          className: 'cut-size',
+          textContent: `${item.length} × ${item.width}${item.adjusted ? ' *' : ''}`,
+          title: item.adjusted ? t('estimates.adjusted') : '',
+        }),
         el('span', { className: 'cut-qty', textContent: `× ${item.names.length}` }),
         el('span', { className: 'cut-names muted', textContent: item.names.join(', ') }),
       ),
@@ -60,43 +71,45 @@ function cutGroup(group: CutGroup, scale: number): HTMLElement {
   );
 }
 
-function render(estimates: Estimates, boardCount: number): HTMLElement[] {
+function render(estimates: Estimates, boardCount: number): (Node | string)[] {
   const longest = Math.max(1, ...estimates.cutList.flatMap((g) => g.items.map((i) => i.length)));
   const scale = DRAWING_MAX_PX / longest;
   const fastenerTotal = estimates.fasteners.reduce((sum, [, n]) => sum + n, 0);
+  const adjusted = estimates.cutList.some((g) => g.items.some((i) => i.adjusted));
   return [
     el(
       'div',
       { className: 'tiles' },
-      tile('Boards', String(boardCount)),
-      tile('Board area', formatArea(estimates.boardArea), AREA_EXPLANATIONS.board),
-      tile('Paint area', formatArea(estimates.paintArea), AREA_EXPLANATIONS.paint),
-      tile('Fasteners', String(fastenerTotal)),
+      tile(t('estimates.boards'), String(boardCount)),
+      tile(t('estimates.boardArea'), formatArea(estimates.boardArea), t('estimates.boardAreaHelp')),
+      tile(t('estimates.paintArea'), formatArea(estimates.paintArea), t('estimates.paintAreaHelp')),
+      tile(t('estimates.fasteners'), String(fastenerTotal)),
     ),
-    el('h2', { textContent: 'Cut list' }),
+    el('h2', { textContent: t('estimates.cutList') }),
     estimates.cutList.length
       ? el('div', { className: 'cut-list' }, ...estimates.cutList.map((g) => cutGroup(g, scale)))
-      : el('p', { className: 'muted', textContent: 'No board yet.' }),
-    el('h2', { textContent: 'Fasteners' }),
+      : el('p', { className: 'muted', textContent: t('estimates.noBoard') }),
+    adjusted ? el('p', { className: 'muted footnote', textContent: `* ${t('estimates.adjusted')}` }) : '',
+    el('h2', { textContent: t('estimates.fasteners') }),
     estimates.fasteners.length
       ? el(
           'ul',
           { className: 'fastener-list' },
-          ...estimates.fasteners.map(([reference, quantity]) =>
+          ...estimates.fasteners.map(([fastener, quantity]) =>
             el(
               'li',
               {},
-              el('span', { textContent: reference }),
+              el('span', { textContent: fastenerLabel(fastener) }),
               el('span', { className: 'cut-qty', textContent: `× ${quantity}` }),
             ),
           ),
         )
-      : el('p', { className: 'muted', textContent: 'No fastener: no joint, or glue only.' }),
+      : el('p', { className: 'muted', textContent: t('estimates.noFastener') }),
   ];
 }
 
 /** Estimates tab: cut list, fasteners and areas. */
-export function createEstimatesPage(store: Store, actions: { exportCsv(): void }): HTMLElement {
+export function createEstimatesPage(store: Store, actions: EstimatesActions): HTMLElement {
   const content = el('div');
   const update = () => {
     const project = store.state;
@@ -112,13 +125,23 @@ export function createEstimatesPage(store: Store, actions: { exportCsv(): void }
     el(
       'header',
       { className: 'page-header' },
-      el('h1', { textContent: 'Estimates' }),
-      el('button', {
-        className: 'tool-button',
-        textContent: 'Cut list (CSV)',
-        title: 'For a spreadsheet or a cutting optimiser',
-        onclick: actions.exportCsv,
-      }),
+      el('h1', { textContent: t('estimates.title') }),
+      el(
+        'div',
+        { className: 'header-actions' },
+        el('button', {
+          className: 'tool-button',
+          textContent: t('estimates.csv'),
+          title: t('estimates.csvTitle'),
+          onclick: actions.exportCsv,
+        }),
+        el('button', {
+          className: 'tool-button primary',
+          textContent: t('estimates.manual'),
+          title: t('estimates.manualTitle'),
+          onclick: actions.openManual,
+        }),
+      ),
     ),
     content,
   );

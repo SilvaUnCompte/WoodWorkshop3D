@@ -1,5 +1,6 @@
-import { templateLabel } from '../model/boards';
-import { AREA_EXPLANATIONS, computeEstimates } from '../model/estimates';
+import { t } from '../i18n';
+import { fastenerLabel, materialName, templateLabel, templateName } from '../i18n/labels';
+import { computeEstimates } from '../model/estimates';
 import { detectJoints } from '../model/joints';
 import type { Store } from '../model/Store';
 import { downloadBlob } from '../utils/download';
@@ -44,24 +45,24 @@ export async function exportReport(store: Store): Promise<void> {
   pdf
     .setFont('helvetica', 'bold')
     .setFontSize(16)
-    .text('Woodworkshop3D report', PAGE.margin, y + 2);
+    .text(t('report.title'), PAGE.margin, y + 2);
   pdf
     .setFont('helvetica', 'normal')
     .setFontSize(9)
     .text(new Date().toLocaleDateString(), right, y + 2, { align: 'right' });
   y += LINE * 2;
 
-  heading('Summary');
+  heading(t('report.summary'));
   const fastenerTotal = estimates.fasteners.reduce((sum, [, n]) => sum + n, 0);
-  paragraph(`Boards: ${project.boards.length}    Fasteners: ${fastenerTotal}`);
+  paragraph(t('report.counts', { boards: project.boards.length, fasteners: fastenerTotal }));
   y += 1;
-  paragraph(`Board area: ${formatArea(estimates.boardArea)}`);
-  paragraph(AREA_EXPLANATIONS.board, 8);
+  paragraph(`${t('estimates.boardArea')}: ${formatArea(estimates.boardArea)}`);
+  paragraph(t('estimates.boardAreaHelp'), 8);
   y += 1;
-  paragraph(`Paint area: ${formatArea(estimates.paintArea)}`);
-  paragraph(AREA_EXPLANATIONS.paint, 8);
+  paragraph(`${t('estimates.paintArea')}: ${formatArea(estimates.paintArea)}`);
+  paragraph(t('estimates.paintAreaHelp'), 8);
 
-  heading('Cut list (mm)');
+  heading(t('report.cutList'));
   const longest = Math.max(1, ...estimates.cutList.flatMap((g) => g.items.map((i) => i.length)));
   const scale = DRAWING_MAX / longest;
   for (const group of estimates.cutList) {
@@ -76,7 +77,7 @@ export async function exportReport(store: Store): Promise<void> {
       ensure(Math.max(height, LINE) + 3);
       pdf.rect(PAGE.margin, y - 3, Math.max(1, item.length * scale), height);
       const x = PAGE.margin + DRAWING_MAX + 6;
-      pdf.text(`${item.length} × ${item.width}`, x, y);
+      pdf.text(`${item.length} × ${item.width}${item.adjusted ? ' *' : ''}`, x, y);
       pdf.text(`× ${item.names.length}`, x + 35, y);
       pdf.setTextColor(110).text(item.names.join(', '), x + 50, y, { maxWidth: right - x - 50 });
       pdf.setTextColor(0);
@@ -84,12 +85,14 @@ export async function exportReport(store: Store): Promise<void> {
     }
     y += 2;
   }
+  if (estimates.cutList.some((g) => g.items.some((i) => i.adjusted)))
+    paragraph(`* ${t('estimates.adjusted')}`, 8);
 
-  heading('Fasteners');
-  if (!estimates.fasteners.length) paragraph('No fastener: no joint, or glue only.');
-  for (const [reference, quantity] of estimates.fasteners) {
+  heading(t('estimates.fasteners'));
+  if (!estimates.fasteners.length) paragraph(t('estimates.noFastener'));
+  for (const [fastener, quantity] of estimates.fasteners) {
     ensure(LINE);
-    pdf.text(reference, PAGE.margin, y);
+    pdf.text(fastenerLabel(fastener), PAGE.margin, y);
     pdf.text(`× ${quantity}`, PAGE.margin + 70, y);
     y += LINE;
   }
@@ -102,12 +105,12 @@ const csvCell = (value: string | number) => `"${String(value).replaceAll('"', '"
 export function exportCutListCsv(store: Store): void {
   const project = store.state;
   const { cutList } = computeEstimates(project, detectJoints(project));
-  const rows = [['Board', 'Material', 'Thickness (mm)', 'Length (mm)', 'Width (mm)', 'Quantity', 'Names']];
+  const rows = [t('report.csvHeader', { returnObjects: true }) as string[]];
   for (const { template, items } of cutList) {
     for (const item of items) {
       rows.push([
-        template.name,
-        template.material,
+        templateName(template),
+        materialName(template),
         String(item.thickness),
         String(item.length),
         String(item.width),

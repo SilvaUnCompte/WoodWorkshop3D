@@ -20,6 +20,7 @@ import { axisVector, clearGroup } from './three-utils';
 
 const BOARD_OPACITY = 0.85;
 const PATCH_OPACITY = 0.45;
+const STRONG_PATCH_OPACITY = 0.9;
 /** Thickness (mm) of a highlighted face patch, so it shows above the face. */
 const PATCH_THICKNESS = 1;
 const boardColor = new Color(SCENE_COLORS.board);
@@ -58,18 +59,17 @@ const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 
 /** Board meshes, their highlight and the animation between the assembled and the flat layout. */
 export class BoardLayer {
   readonly root = new Group();
-  private readonly patch = new Mesh(
-    new BoxGeometry(1, 1, 1),
-    new MeshBasicMaterial({ color: accent, transparent: true, opacity: PATCH_OPACITY, depthWrite: false }),
-  );
+  private readonly patches = new Group();
+  private readonly patchGeometry = new BoxGeometry(1, 1, 1);
+  private readonly patchMaterial = new MeshBasicMaterial({ transparent: true, depthWrite: false });
   private views = new Map<string, BoardView>();
   private progress = 0;
 
   rebuild(project: Project, flat: FlatPlacement[]): void {
-    this.root.remove(this.patch);
+    this.root.remove(this.patches);
     clearGroup(this.root);
     this.views.clear();
-    this.root.add(this.patch);
+    this.root.add(this.patches);
     const flatById = new Map(flat.map((p) => [p.board.id, p]));
     for (const board of project.boards) {
       const geometry = new BoxGeometry(board.length, boardThickness(project, board), board.width);
@@ -119,18 +119,28 @@ export class BoardLayer {
     }
   }
 
-  /** Tints a rectangle lying on board faces (extrudable face under the pointer, joint contact). */
-  showPatch(patch: Box | undefined): void {
-    this.patch.visible = !!patch;
-    if (!patch) return;
-    const center = boxCenter(patch);
-    this.patch.position.set(center.x, center.y, center.z);
-    // Flat patches get a small thickness so they show on both sides of the face.
-    this.patch.scale.set(
-      Math.max(PATCH_THICKNESS, patch.max.x - patch.min.x),
-      Math.max(PATCH_THICKNESS, patch.max.y - patch.min.y),
-      Math.max(PATCH_THICKNESS, patch.max.z - patch.min.z),
-    );
+  /** Tints rectangles lying on board faces (extrudable face under the pointer, joint contacts). */
+  showPatches(patches: Box[], strong = false): void {
+    this.patches.clear();
+    this.patchMaterial.color.set(strong ? SCENE_COLORS.contact : SCENE_COLORS.accent);
+    this.patchMaterial.opacity = strong ? STRONG_PATCH_OPACITY : PATCH_OPACITY;
+    for (const patch of patches) {
+      const mesh = new Mesh(this.patchGeometry, this.patchMaterial);
+      const center = boxCenter(patch);
+      mesh.position.set(center.x, center.y, center.z);
+      // Flat patches get a small thickness so they show on both sides of the face.
+      mesh.scale.set(
+        Math.max(PATCH_THICKNESS, patch.max.x - patch.min.x),
+        Math.max(PATCH_THICKNESS, patch.max.y - patch.min.y),
+        Math.max(PATCH_THICKNESS, patch.max.z - patch.min.z),
+      );
+      this.patches.add(mesh);
+    }
+  }
+
+  /** Shows only the given boards (all of them when omitted). */
+  setVisible(ids?: ReadonlySet<string>): void {
+    for (const [id, view] of this.views) view.group.visible = !ids || ids.has(id);
   }
 
   /** Moves the flat-layout animation one step towards `flat`. Returns true while it is running. */

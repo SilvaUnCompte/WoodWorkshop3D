@@ -1,11 +1,12 @@
 import './style.css';
+import { setLanguage } from './i18n';
 import { BoardCommands } from './editing/commands';
 import { exportJson, importJson } from './io/projectFiles';
 import { exportCutListCsv, exportReport } from './io/report';
 import { findBoard, resizeBoard } from './model/boards';
 import { createProject } from './model/defaults';
 import { EditorState, type Tab } from './model/EditorState';
-import { enableAutosave, loadSavedProject } from './model/persistence';
+import { enableAutosave, loadSavedProject, saveProject } from './model/persistence';
 import { Store } from './model/Store';
 import type { ViewPreset } from './scene/CameraRig';
 import { Interaction } from './scene/Interaction';
@@ -16,6 +17,7 @@ import { createIoBar } from './ui/IoBar';
 import { createEstimatesPage } from './ui/EstimatesPage';
 import { createIssueConsole } from './ui/IssueConsole';
 import { createJointsPanel } from './ui/JointsPanel';
+import { openManual } from './ui/ManualDialog';
 import { createPreparationPage } from './ui/PreparationPage';
 import { registerShortcuts } from './ui/shortcuts';
 import { createTabBar } from './ui/TabBar';
@@ -46,7 +48,10 @@ const view = {
 registerShortcuts(store, editor, commands, view);
 
 app.append(
-  createTabBar(editor),
+  createTabBar(editor, (language) => {
+    saveProject(store.state);
+    setLanguage(language);
+  }),
   el(
     'div',
     { className: 'tab-content workspace' },
@@ -64,7 +69,10 @@ app.append(
   el(
     'div',
     { className: 'tab-content estimates-tab' },
-    createEstimatesPage(store, { exportCsv: () => exportCutListCsv(store) }),
+    createEstimatesPage(store, {
+      exportCsv: () => exportCutListCsv(store),
+      openManual: () => openManual(store.state),
+    }),
   ),
   createIoBar({
     importJson: () => void importJson(store),
@@ -88,7 +96,9 @@ editor.onChange((state) => {
     scene.fit();
   }
   const inWorkspace = (tab: Tab) => tab === 'editor' || tab === 'joints';
-  if (inWorkspace(state.tab) && !inWorkspace(previous.tab)) scene.fit(false);
+  if (inWorkspace(state.tab) && state.tab !== previous.tab) scene.fit(false);
+  if (state.selectedJoint && state.selectedJoint !== previous.selectedJoint)
+    scene.focusJoint(state.selectedJoint);
   previous = state;
 });
 

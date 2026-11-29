@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { el } from '../utils/dom';
 
 interface IoActions {
@@ -13,8 +14,8 @@ export function createIoBar(actions: IoActions): HTMLElement {
   return el(
     'div',
     { className: 'io-bar' },
-    button('Import JSON', actions.importJson, 'Replaces the current project (Ctrl+Z to undo)'),
-    button('Export JSON', actions.exportJson, 'Downloads the project as JSON'),
-    button('Export report', actions.exportReport, 'Downloads the Estimates tab as a PDF'),
+    button(t('io.importJson'), actions.importJson, t('io.importTitle')),
+    button(t('io.exportJson'), actions.exportJson, t('io.exportTitle')),
+    button(t('io.exportReport'), actions.exportReport, t('io.exportReportTitle')),
   );
 }

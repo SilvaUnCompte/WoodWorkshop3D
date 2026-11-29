@@ -23,8 +23,9 @@ export interface EditorFields {
   editingAxis?: Axis;
   /** Boards laid flat with their dimensions. */
   flat: boolean;
-  /** Joint hovered in the Joints tab. */
-  highlightedJoint?: string;
+  /** Joints hovered / clicked in the Joints tab. */
+  hoveredJoint?: string;
+  selectedJoint?: string;
 }
 
 type EditorEvents = { change: EditorFields };

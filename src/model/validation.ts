@@ -1,4 +1,4 @@
-import { AXES, boardBox, findTemplate, templateLabel } from './boards';
+import { AXES, boardBox, findTemplate } from './boards';
 import type { Joint } from './joints';
 import type { Project } from './types';
 
@@ -8,7 +8,8 @@ const FLOOR_TOLERANCE = 0.5;
 
 export interface Issue {
   level: 'error' | 'warning';
-  message: string;
+  /** Translation key under `issues.`, with the board names involved. */
+  code: 'overlap' | 'floating' | 'uncheckedTemplate';
   boardIds: string[];
 }
 
@@ -25,7 +26,7 @@ export function validate(project: Project, joints: Joint[]): Issue[] {
       if (overlapping) {
         issues.push({
           level: 'error',
-          message: `${a.board.name} and ${b.board.name} overlap`,
+          code: 'overlap',
           boardIds: [a.board.id, b.board.id],
         });
       }
@@ -34,15 +35,10 @@ export function validate(project: Project, joints: Joint[]): Issue[] {
   const joined = new Set(joints.flatMap((j) => [j.through.id, j.into.id]));
   for (const { board, box } of boxes) {
     if (box.min.y > FLOOR_TOLERANCE && !joined.has(board.id)) {
-      issues.push({ level: 'warning', message: `${board.name} is floating`, boardIds: [board.id] });
+      issues.push({ level: 'warning', code: 'floating', boardIds: [board.id] });
     }
-    const template = findTemplate(project, board.templateId)!;
-    if (!template.enabled) {
-      issues.push({
-        level: 'warning',
-        message: `${board.name} uses an unchecked board (${templateLabel(template)})`,
-        boardIds: [board.id],
-      });
+    if (!findTemplate(project, board.templateId)!.enabled) {
+      issues.push({ level: 'warning', code: 'uncheckedTemplate', boardIds: [board.id] });
     }
   }
   return issues;

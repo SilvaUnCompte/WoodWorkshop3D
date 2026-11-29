@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { parseProject } from '../model/schema';
 import type { Store } from '../model/Store';
 import { toast } from '../ui/toast';
@@ -15,11 +16,11 @@ export async function importJson(store: Store): Promise<boolean> {
   const text = await pickTextFile('.json,application/json');
   try {
     store.replace(parseProject(JSON.parse(text)));
-    toast('Project imported');
+    toast(t('io.imported'));
     return true;
   } catch (error) {
     console.warn('Invalid project file', error);
-    toast('Invalid file: this is not a Woodworkshop3D project', 'error');
+    toast(t('io.invalid'), 'error');
     return false;
   }
 }

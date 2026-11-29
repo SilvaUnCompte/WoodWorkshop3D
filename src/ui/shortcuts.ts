@@ -52,7 +52,7 @@ export function registerShortcuts(
     } else if (editing && (key === 'delete' || key === 'backspace')) {
       commands.remove();
     } else if (key === 'escape') {
-      editor.set({ selectedId: undefined, flat: false });
+      editor.set({ selectedId: undefined, selectedJoint: undefined, flat: false });
     } else {
       return;
     }

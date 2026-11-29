@@ -21,8 +21,14 @@ npm run build    # production build in dist/
    - Faces snap to each other (face to face and flush edges). `Alt` disables the magnet, `Shift` locks one axis, `Ctrl` moves vertically.
    - **Lay flat** puts every board on the floor with its dimensions.
    - The console at the bottom left lists overlapping boards, floating boards and boards using an unchecked template. Click a line to select the board.
-3. **Joints**: every pair of boards in contact, detected automatically. Choose screws, pocket screws, dowels or glue only; the fastener count (one every 15 cm, at least 2) and the screw size (about 2.5 × the board it goes through) are computed and can be overridden.
-4. **Estimates**: cut list drawn to scale, fastener shopping list, board area and paint area (hover the `i` for the difference). `Cut list (CSV)` exports the cut list for a spreadsheet.
+3. **Joints**: the model on the left third, every pair of boards in contact on the right. Click a joint to highlight its contact face and focus the camera on it. Each joint is either
+   - **fixed**: screws, pocket screws, dowels, biscuits, glue only;
+   - **removable**: cam locks, shelf pins, groove slide, hinges, drawer runner.
+
+   Fastener counts (one every 15 cm, at least 2; hinges by door height) and sizes (screws about 2.5 × the board they go through) are computed and can be overridden. A **groove slide** makes the sliding board longer in the cut list, by the depth of the groove cut in the other board.
+4. **Estimates**: cut list drawn to scale, fastener shopping list, board area and paint area (hover the `i` for the difference). `Cut list (CSV)` exports the cut list for a spreadsheet, **Build manual** opens a step-by-step guide: material and tools, cutting, machining, then the assembly one board at a time with a 3D picture of each step, and the finish.
+
+The **EN / FR** switch at the top right changes the language (the page reloads, the project is kept).
 
 Everything is saved in the browser automatically. Bottom right: JSON import / export, and **Export report** for a PDF of the Estimates tab.
 
@@ -53,14 +59,15 @@ Already taken care of:
 
 ## Under the hood
 
-Vite, TypeScript and Three.js, with [camera-controls](https://github.com/yomotsu/camera-controls) for the camera, [zod](https://zod.dev) to validate imported files, [mitt](https://github.com/developit/mitt) for events and [jsPDF](https://github.com/parallax/jsPDF) (loaded on demand) for the report. No UI framework. All lengths are in millimetres.
+Vite, TypeScript and Three.js, with [i18next](https://www.i18next.com) for the translations, [camera-controls](https://github.com/yomotsu/camera-controls) for the camera, [zod](https://zod.dev) to validate imported files, [mitt](https://github.com/developit/mitt) for events and [jsPDF](https://github.com/parallax/jsPDF) (loaded on demand) for the report. No UI framework. All lengths are in millimetres.
 
 ```
 src/
-  model/     data, store (undo/redo), autosave, templates, joints, estimates, validation, flat layout
+  i18n/      English and French texts, translated labels
+  model/     data, store (undo/redo), autosave, templates, joints, estimates, validation, flat layout, assembly order
   scene/     Three.js rendering, camera, interactions (move, stretch), dimension labels
   editing/   board commands (add, turn, duplicate…)
   io/        JSON import / export, PDF report, CSV cut list
-  ui/        tabs, panels, shortcuts
+  ui/        tabs, panels, build manual, shortcuts
   utils/     DOM, downloads, snapping, formatting
 ```

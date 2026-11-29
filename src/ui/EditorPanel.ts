@@ -1,5 +1,7 @@
 import type { BoardCommands } from '../editing/commands';
-import { AXES, boardThickness, findTemplate, MIN_DIMENSION, templateLabel } from '../model/boards';
+import { t } from '../i18n';
+import { templateLabel } from '../i18n/labels';
+import { AXES, boardThickness, findTemplate, MIN_DIMENSION } from '../model/boards';
 import type { EditorState } from '../model/EditorState';
 import type { Store } from '../model/Store';
 import type { Board } from '../model/types';
@@ -8,22 +10,24 @@ import { actionRow, numberField, readonlyField, selectField, textField } from '.
 
 function boardCard(store: Store, commands: BoardCommands, board: Board): HTMLElement {
   const project = store.state;
-  const templates = project.templates.filter((t) => t.enabled || t.id === board.templateId);
+  const templates = project.templates.filter((tpl) => tpl.enabled || tpl.id === board.templateId);
   return el(
     'div',
     { className: 'card' },
-    textField('Name', board.name, (name) => commands.edit((b) => (b.name = name))),
+    textField(t('editor.name'), board.name, (name) => commands.edit((b) => (b.name = name))),
     selectField(
-      'Board',
+      t('editor.template'),
       board.templateId,
-      templates.map((t) => [t.id, templateLabel(t)]),
+      templates.map((tpl) => [tpl.id, templateLabel(tpl)]),
       (templateId) => commands.edit((b) => (b.templateId = templateId)),
     ),
-    numberField('Length', board.length, (v) => commands.edit((b) => (b.length = v)), {
+    numberField(t('editor.length'), board.length, (v) => commands.edit((b) => (b.length = v)), {
       min: MIN_DIMENSION,
     }),
-    numberField('Width', board.width, (v) => commands.edit((b) => (b.width = v)), { min: MIN_DIMENSION }),
-    readonlyField('Thickness', `${boardThickness(project, board)} mm`),
+    numberField(t('editor.width'), board.width, (v) => commands.edit((b) => (b.width = v)), {
+      min: MIN_DIMENSION,
+    }),
+    readonlyField(t('editor.thickness'), `${boardThickness(project, board)} mm`),
     el(
       'div',
       { className: 'field-row' },
@@ -34,24 +38,24 @@ function boardCard(store: Store, commands: BoardCommands, board: Board): HTMLEle
       ),
     ),
     actionRow(
-      { text: '↻ Turn', onClick: () => commands.rotate('y') },
-      { text: '⤓ Tip over', onClick: () => commands.rotate('x') },
-      { text: 'Duplicate', onClick: () => commands.duplicate() },
-      { text: 'Delete', onClick: () => commands.remove(), danger: true },
+      { text: t('editor.turn'), onClick: () => commands.rotate('y') },
+      { text: t('editor.tipOver'), onClick: () => commands.rotate('x') },
+      { text: t('editor.duplicate'), onClick: () => commands.duplicate() },
+      { text: t('editor.delete'), onClick: () => commands.remove(), danger: true },
     ),
   );
 }
 
 function addMenu(store: Store, editor: EditorState, commands: BoardCommands, close: () => void): HTMLElement {
-  const enabled = store.state.templates.filter((t) => t.enabled);
+  const enabled = store.state.templates.filter((tpl) => tpl.enabled);
   if (!enabled.length) {
     return el(
       'div',
       { className: 'add-menu' },
-      el('p', { className: 'muted', textContent: 'No board checked.' }),
+      el('p', { className: 'muted', textContent: t('editor.noTemplate') }),
       el('button', {
         className: 'tool-button',
-        textContent: 'Go to Preparation',
+        textContent: t('editor.goToPreparation'),
         onclick: () => editor.set({ tab: 'preparation' }),
       }),
     );
@@ -59,13 +63,13 @@ function addMenu(store: Store, editor: EditorState, commands: BoardCommands, clo
   return el(
     'div',
     { className: 'add-menu' },
-    ...enabled.map((t) =>
+    ...enabled.map((tpl) =>
       el('button', {
         className: 'menu-item',
-        textContent: templateLabel(t),
+        textContent: templateLabel(tpl),
         onclick: () => {
           close();
-          commands.add(t.id);
+          commands.add(tpl.id);
         },
       }),
     ),
@@ -84,14 +88,14 @@ export function createEditorPanel(store: Store, editor: EditorState, commands: B
   const addButton = el('button', {
     className: 'add-button',
     textContent: '+',
-    title: 'Add a board',
+    title: t('editor.addBoard'),
     onclick: () => toggleMenu(),
   });
   const list = el('ul', { className: 'item-list' });
 
   const render = () => {
     const project = store.state;
-    title.textContent = `Boards · ${project.boards.length}`;
+    title.textContent = t('editor.boards', { count: project.boards.length });
     list.replaceChildren(
       ...project.boards.map((board) => {
         const selected = board.id === editor.state.selectedId;
@@ -113,7 +117,7 @@ export function createEditorPanel(store: Store, editor: EditorState, commands: B
       }),
     );
     if (!project.boards.length) {
-      list.append(el('li', { className: 'empty', textContent: 'No board yet. Click + to start.' }));
+      list.append(el('li', { className: 'empty', textContent: t('editor.noBoard') }));
     }
     list.querySelector('li.selected')?.scrollIntoView({ block: 'nearest' });
     if (menuOpen) toggleMenu(true);

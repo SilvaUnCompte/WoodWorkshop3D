@@ -1,97 +1,134 @@
+import { t } from '../i18n';
+import { fastenerLabel, kindLabel } from '../i18n/labels';
 import type { EditorState } from '../model/EditorState';
-import { detectJoints, FASTENER_LABELS, updateJointSetting, type Joint } from '../model/joints';
+import { detectJoints, updateJointSetting, type Joint } from '../model/joints';
 import type { Store } from '../model/Store';
-import type { FastenerKind } from '../model/types';
+import { FIXED_KINDS, REMOVABLE_KINDS, type FastenerKind } from '../model/types';
 import { el } from '../utils/dom';
 
-const KINDS = Object.keys(FASTENER_LABELS) as FastenerKind[];
+function kindSelect(joint: Joint, onChange: (kind: FastenerKind) => void): HTMLSelectElement {
+  const group = (label: string, kinds: readonly FastenerKind[]) =>
+    el(
+      'optgroup',
+      { label },
+      ...kinds.map((k) => el('option', { value: k, textContent: kindLabel(k), selected: k === joint.kind })),
+    );
+  const select = el(
+    'select',
+    {},
+    group(t('joints.groups.fixed'), FIXED_KINDS),
+    group(t('joints.groups.removable'), REMOVABLE_KINDS),
+  );
+  select.addEventListener('change', () => onChange(select.value as FastenerKind));
+  return select;
+}
+
+function details(joint: Joint): string {
+  if (joint.slide) {
+    const { slider, grooved, depth, width } = joint.slide;
+    return t('joints.slideNote', { board: slider.name, depth, width, other: grooved.name });
+  }
+  return joint.fastener ? fastenerLabel(joint.fastener) : '—';
+}
 
 function jointRow(store: Store, editor: EditorState, joint: Joint): HTMLElement {
   const update = (patch: Parameters<typeof updateJointSetting>[2]) =>
     store.update((project) => updateJointSetting(project, joint.key, patch));
-  const kind = el(
-    'select',
-    {},
-    ...KINDS.map((k) =>
-      el('option', { value: k, textContent: FASTENER_LABELS[k], selected: k === joint.kind }),
-    ),
-  );
-  kind.addEventListener('change', () => update({ kind: kind.value as FastenerKind, count: undefined }));
   const count = el('input', {
     type: 'number',
     min: '0',
     step: '1',
     value: String(joint.count),
-    disabled: joint.kind === 'glue',
-    title: `Automatic: ${joint.automaticCount}`,
+    disabled: !joint.fastener,
+    title: t('joints.automatic', { count: joint.automaticCount }),
   });
   count.addEventListener('change', () => {
     const value = Number(count.value);
     if (count.value === '' || !Number.isInteger(value) || value < 0) count.value = String(joint.count);
     else update({ count: value === joint.automaticCount ? undefined : value });
   });
-  const overridden = joint.kind !== 'glue' && joint.count !== joint.automaticCount;
+  const overridden = !!joint.fastener && joint.count !== joint.automaticCount;
   const { contact } = joint;
   const sides = (['x', 'y', 'z'] as const)
     .filter((a) => a !== contact.axis)
-    .map((a) => contact.max[a] - contact.min[a]);
-  return el(
-    'li',
+    .map((a) => Math.round(contact.max[a] - contact.min[a]));
+  const selected = editor.state.selectedJoint === joint.key;
+  const row = el(
+    'tr',
     {
-      className: 'joint-row',
-      onmouseenter: () => editor.set({ highlightedJoint: joint.key }),
-      onmouseleave: () => editor.set({ highlightedJoint: undefined }),
+      className: selected ? 'selected' : '',
+      onmouseenter: () => editor.set({ hoveredJoint: joint.key }),
+      onmouseleave: () => editor.set({ hoveredJoint: undefined }),
+      onclick: (event: MouseEvent) => {
+        if (!(event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement)) {
+          editor.set({ selectedJoint: selected ? undefined : joint.key });
+        }
+      },
     },
     el(
-      'div',
+      'td',
       { className: 'joint-title' },
       el('span', { textContent: joint.through.name }),
-      el('span', { className: 'arrow', textContent: '→' }),
+      el('span', { className: 'arrow', textContent: ' → ' }),
       el('span', { textContent: joint.into.name }),
-      el('span', { className: 'item-detail', textContent: `${sides.map(Math.round).join(' × ')} mm` }),
+    ),
+    el('td', { className: 'mono muted', textContent: `${sides.join(' × ')} mm` }),
+    el(
+      'td',
+      {},
+      kindSelect(joint, (kind) => update({ kind, count: undefined })),
     ),
     el(
-      'div',
-      { className: 'joint-controls' },
-      kind,
+      'td',
+      { className: 'joint-count' },
       count,
-      el('span', { className: 'joint-fastener', textContent: joint.fastener?.reference ?? '—' }),
       overridden
         ? el('button', {
             className: 'icon-button',
             textContent: '↺',
-            title: `Back to the automatic count (${joint.automaticCount})`,
+            title: t('joints.reset', { count: joint.automaticCount }),
             onclick: () => update({ count: undefined }),
           })
         : null,
     ),
+    el('td', { className: 'joint-fastener', textContent: details(joint) }),
   );
+  return row;
 }
 
-/** Right panel of the Joints tab: every contact between boards and how it is fastened. */
+/** Right part of the Joints tab: every contact between boards and how it is fastened. */
 export function createJointsPanel(store: Store, editor: EditorState): HTMLElement {
   const title = el('h2');
-  const list = el('ul', { className: 'item-list' });
+  const body = el('tbody');
+  const columns = ['joint', 'contact', 'kind', 'count', 'fastener'] as const;
+  const table = el(
+    'table',
+    { className: 'joints-table' },
+    el('thead', {}, el('tr', {}, ...columns.map((c) => el('th', { textContent: t(`joints.columns.${c}`) })))),
+    body,
+  );
+  const empty = el('p', { className: 'muted empty', textContent: t('joints.none') });
   const render = () => {
     const joints = detectJoints(store.state);
-    title.textContent = `Joints · ${joints.length}`;
-    list.replaceChildren(...joints.map((joint) => jointRow(store, editor, joint)));
-    if (!joints.length) {
-      list.append(el('li', { className: 'empty', textContent: 'No boards touching each other yet.' }));
-    }
+    title.textContent = t('joints.title', { count: joints.length });
+    body.replaceChildren(...joints.map((joint) => jointRow(store, editor, joint)));
+    table.hidden = !joints.length;
+    empty.hidden = !!joints.length;
   };
   store.onChange(render);
+  let lastSelected: string | undefined;
+  editor.onChange((state) => {
+    if (state.selectedJoint === lastSelected) return;
+    lastSelected = state.selectedJoint;
+    render();
+  });
   render();
   return el(
-    'aside',
-    { className: 'side-panel joints-panel' },
+    'section',
+    { className: 'joints-panel' },
     el('header', {}, title),
-    el('p', {
-      className: 'panel-hint',
-      textContent:
-        'Detected from boards in contact. Fasteners go through the first board into the second. ' +
-        'One fastener every 15 cm, at least 2.',
-    }),
-    list,
+    el('p', { className: 'panel-hint', textContent: t('joints.hint') }),
+    table,
+    empty,
   );
 }

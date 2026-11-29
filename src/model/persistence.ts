@@ -19,16 +19,18 @@ export function loadSavedProject(): Project | null {
   }
 }
 
+export function saveProject(project: Project): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+  } catch (error) {
+    console.warn('Autosave failed', error);
+  }
+}
+
 export function enableAutosave(store: Store): void {
   let timer: number | undefined;
   store.onChange((project) => {
     clearTimeout(timer);
-    timer = window.setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
-      } catch (error) {
-        console.warn('Autosave failed', error);
-      }
-    }, SAVE_DELAY_MS);
+    timer = window.setTimeout(() => saveProject(project), SAVE_DELAY_MS);
   });
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Project } from './types';
+import { FIXED_KINDS, REMOVABLE_KINDS, type Project } from './types';
 
 const positive = z.number().positive();
 const axis = z.enum(['x', 'y', 'z']);
@@ -35,7 +35,7 @@ export const projectSchema = z
       .array(
         z.object({
           key: z.string(),
-          kind: z.enum(['screw', 'pocket', 'dowel', 'glue']).optional(),
+          kind: z.enum([...FIXED_KINDS, ...REMOVABLE_KINDS]).optional(),
           count: z.number().int().nonnegative().optional(),
         }),
       )

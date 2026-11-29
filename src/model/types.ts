@@ -35,7 +35,9 @@ export interface Board {
   lengthAxis: Axis;
 }
 
-export type FastenerKind = 'screw' | 'pocket' | 'dowel' | 'glue';
+export const FIXED_KINDS = ['screw', 'pocket', 'dowel', 'biscuit', 'glue'] as const;
+export const REMOVABLE_KINDS = ['camLock', 'shelfPin', 'slide', 'hinge', 'drawerRunner'] as const;
+export type FastenerKind = (typeof FIXED_KINDS)[number] | (typeof REMOVABLE_KINDS)[number];
 
 /** User choices for the joint between two boards (the joint itself is detected from the geometry). */
 export interface JointSetting {

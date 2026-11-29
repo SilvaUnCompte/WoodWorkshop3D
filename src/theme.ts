@@ -6,6 +6,8 @@ export const SCENE_COLORS = {
   board: 0x34373c,
   boardEdge: 0xb9bec6,
   accent: 0x4fc3f7,
+  /** Contact face of the selected joint: lighter than the accent so it stands out on the boards. */
+  contact: 0xd6f2ff,
 } as const;
 
 /** How much the accent is mixed into a hovered board's colour. */

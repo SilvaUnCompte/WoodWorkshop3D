@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { boardsCount, materialName } from '../i18n/labels';
 import { boardsUsing } from '../model/boards';
 import type { Store } from '../model/Store';
 import type { BoardTemplate } from '../model/types';
@@ -12,8 +14,8 @@ function usageBadge(store: Store, template: BoardTemplate): HTMLElement | null {
   const warn = !template.enabled;
   return el('span', {
     className: warn ? 'badge warn' : 'badge',
-    textContent: `${count} board${count > 1 ? 's' : ''}`,
-    title: warn ? 'Unchecked but used in the furniture' : 'Boards of the furniture using this template',
+    textContent: boardsCount(count),
+    title: warn ? t('preparation.uncheckedButUsed') : t('preparation.usedTitle'),
   });
 }
 
@@ -21,7 +23,7 @@ function enabledToggle(store: Store, template: BoardTemplate): HTMLInputElement 
   const input = el('input', { type: 'checkbox', checked: template.enabled });
   input.addEventListener('change', () =>
     store.update((project) => {
-      const target = project.templates.find((t) => t.id === template.id);
+      const target = project.templates.find((tpl) => tpl.id === template.id);
       if (target) target.enabled = input.checked;
     }),
   );
@@ -30,8 +32,9 @@ function enabledToggle(store: Store, template: BoardTemplate): HTMLInputElement 
 
 function standardGroups(store: Store): HTMLElement[] {
   const groups = new Map<string, BoardTemplate[]>();
-  for (const template of store.state.templates.filter((t) => t.builtin)) {
-    groups.set(template.material, [...(groups.get(template.material) ?? []), template]);
+  for (const template of store.state.templates.filter((tpl) => tpl.builtin)) {
+    const material = materialName(template);
+    groups.set(material, [...(groups.get(material) ?? []), template]);
   }
   return [...groups].map(([material, templates]) =>
     el(
@@ -69,29 +72,29 @@ function inlineInput(
 function customRow(store: Store, template: BoardTemplate): HTMLElement {
   const edit = (recipe: (t: BoardTemplate) => void) =>
     store.update((project) => {
-      const target = project.templates.find((t) => t.id === template.id);
+      const target = project.templates.find((tpl) => tpl.id === template.id);
       if (target) recipe(target);
     });
   const remove = () => {
     const count = boardsUsing(store.state, template.id);
     if (count) {
-      toast(`Used by ${count} board${count > 1 ? 's' : ''}: delete them first`, 'error');
+      toast(t('preparation.usedCannotDelete', { boards: boardsCount(count) }), 'error');
       return;
     }
     store.update((project) => {
-      project.templates = project.templates.filter((t) => t.id !== template.id);
+      project.templates = project.templates.filter((tpl) => tpl.id !== template.id);
     });
   };
   return el(
     'div',
     { className: `template-row custom ${template.enabled ? 'enabled' : ''}` },
     enabledToggle(store, template),
-    inlineInput(template.name, (name) => edit((t) => (t.name = name)), { className: 'name' }),
-    inlineInput(template.material, (material) => edit((t) => (t.material = material)), {
+    inlineInput(template.name, (name) => edit((tpl) => (tpl.name = name)), { className: 'name' }),
+    inlineInput(template.material, (material) => edit((tpl) => (tpl.material = material)), {
       className: 'material',
-      placeholder: 'Material',
+      placeholder: t('preparation.materialPlaceholder'),
     }),
-    inlineInput(template.thickness, (value) => edit((t) => (t.thickness = Number(value))), {
+    inlineInput(template.thickness, (value) => edit((tpl) => (tpl.thickness = Number(value))), {
       type: 'number',
       min: '1',
       step: '0.5',
@@ -99,19 +102,24 @@ function customRow(store: Store, template: BoardTemplate): HTMLElement {
     }),
     el('span', { className: 'unit', textContent: 'mm' }),
     usageBadge(store, template),
-    el('button', { className: 'icon-button danger', textContent: '×', title: 'Delete', onclick: remove }),
+    el('button', {
+      className: 'icon-button danger',
+      textContent: '×',
+      title: t('preparation.delete'),
+      onclick: remove,
+    }),
   );
 }
 
 function addForm(store: Store): HTMLElement {
-  const name = el('input', { placeholder: 'Name (e.g. Pine batten)', required: true });
-  const material = el('input', { placeholder: 'Material' });
+  const name = el('input', { placeholder: t('preparation.namePlaceholder'), required: true });
+  const material = el('input', { placeholder: t('preparation.materialPlaceholder') });
   material.setAttribute('list', MATERIALS_LIST_ID);
   const thickness = el('input', {
     type: 'number',
     min: '1',
     step: '0.5',
-    placeholder: 'Thick.',
+    placeholder: t('preparation.thicknessPlaceholder'),
     required: true,
   });
   const form = el(
@@ -121,7 +129,7 @@ function addForm(store: Store): HTMLElement {
     material,
     thickness,
     el('span', { className: 'unit', textContent: 'mm' }),
-    el('button', { className: 'tool-button primary', type: 'submit', textContent: 'Add' }),
+    el('button', { className: 'tool-button primary', type: 'submit', textContent: t('preparation.add') }),
   );
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -145,13 +153,13 @@ export function createPreparationPage(store: Store): HTMLElement {
   const materials = el('datalist', { id: MATERIALS_LIST_ID });
   const render = () => {
     standard.replaceChildren(...standardGroups(store));
-    const customs = store.state.templates.filter((t) => !t.builtin);
+    const customs = store.state.templates.filter((tpl) => !tpl.builtin);
     custom.replaceChildren(
-      ...customs.map((t) => customRow(store, t)),
-      customs.length ? '' : el('p', { className: 'muted', textContent: 'No custom board yet.' }),
+      ...customs.map((tpl) => customRow(store, tpl)),
+      customs.length ? '' : el('p', { className: 'muted', textContent: t('preparation.noCustom') }),
       addForm(store),
     );
-    const names = new Set(store.state.templates.map((t) => t.material));
+    const names = new Set(store.state.templates.map(materialName));
     materials.replaceChildren(...[...names].map((value) => el('option', { value })));
   };
   store.onChange(render);
@@ -159,16 +167,14 @@ export function createPreparationPage(store: Store): HTMLElement {
   return el(
     'section',
     { className: 'page preparation' },
-    el('h1', { textContent: 'Available boards' }),
+    el('h1', { textContent: t('preparation.title') }),
     el('p', {
       className: 'muted',
-      textContent:
-        'Check the boards you can use: they are offered when adding a board in the editor. ' +
-        'Length and width are then set on each board.',
+      textContent: t('preparation.intro'),
     }),
-    el('h2', { textContent: 'Standard' }),
+    el('h2', { textContent: t('preparation.standard') }),
     standard,
-    el('h2', { textContent: 'Custom' }),
+    el('h2', { textContent: t('preparation.custom') }),
     custom,
     materials,
   );

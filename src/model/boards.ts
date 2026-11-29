@@ -23,8 +23,6 @@ export function dimensionOn(board: Board, axis: Axis): Dimension {
   return axis === board.lengthAxis ? 'length' : 'width';
 }
 
-export const templateLabel = (template: BoardTemplate): string => `${template.name} ${template.thickness} mm`;
-
 export function findTemplate(project: Project, id: string): BoardTemplate | undefined {
   return project.templates.find((t) => t.id === id);
 }

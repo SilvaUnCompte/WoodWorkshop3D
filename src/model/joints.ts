@@ -9,21 +9,9 @@ const FASTENER_SPACING = 150;
 const SHORT_JOINT = 60;
 /** Margin (mm) kept so a screw never comes out of the receiving board. */
 const SCREW_MARGIN = 3;
+/** Play (mm) left in a groove so the board slides in. */
+const SLIDE_CLEARANCE = 1;
 const SCREW_LENGTHS = [12, 16, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100];
-
-export const FASTENER_LABELS: Record<FastenerKind, string> = {
-  screw: 'Screws',
-  pocket: 'Pocket screws',
-  dowel: 'Dowels',
-  glue: 'Glue only',
-};
-
-/** Name of each fastener reference in the shopping list. */
-const FASTENER_NAMES: Record<Exclude<FastenerKind, 'glue'>, string> = {
-  screw: 'Wood screw',
-  pocket: 'Pocket screw',
-  dowel: 'Dowel',
-};
 
 /** Contact patch between two boards: a rectangle lying at `coordinate` on `axis`. */
 export interface Contact extends Box {
@@ -34,10 +22,21 @@ export interface Contact extends Box {
   length: number;
 }
 
+/** Kinds without any hardware to buy. */
+const NO_HARDWARE: FastenerKind[] = ['glue', 'slide'];
+
 export interface Fastener {
-  kind: Exclude<FastenerKind, 'glue'>;
-  /** Shopping reference, e.g. "Wood screw 4 × 45". */
-  reference: string;
+  kind: Exclude<FastenerKind, 'glue' | 'slide'>;
+  /** Size of the reference, e.g. "4 × 45". */
+  size: string;
+}
+
+/** Groove slide: `slider` gets longer to fit in a groove cut in `grooved`. */
+export interface Slide {
+  slider: Board;
+  grooved: Board;
+  depth: number;
+  width: number;
 }
 
 export interface Joint {
@@ -51,6 +50,7 @@ export interface Joint {
   count: number;
   automaticCount: number;
   fastener?: Fastener;
+  slide?: Slide;
 }
 
 export const jointKey = (a: string, b: string) => [a, b].sort().join('|');
@@ -80,8 +80,28 @@ function contactBetween(a: Box, b: Box): Contact | undefined {
   return undefined;
 }
 
-const automaticCount = (length: number) =>
+/** Fasteners spread along the joint. */
+const spacedCount = (length: number) =>
   length < SHORT_JOINT ? 1 : Math.max(2, Math.round(length / FASTENER_SPACING) + 1);
+
+/** Doors: 2 hinges up to 90 cm, 3 up to 160 cm, 4 above. */
+const hingeCount = (length: number) => (length <= 900 ? 2 : length <= 1600 ? 3 : 4);
+
+function automaticCount(kind: FastenerKind, length: number): number {
+  switch (kind) {
+    case 'glue':
+    case 'slide':
+      return 0;
+    case 'hinge':
+      return hingeCount(length);
+    case 'shelfPin':
+      return 2;
+    case 'drawerRunner':
+      return 1;
+    default:
+      return spacedCount(length);
+  }
+}
 
 /** Screw length ≈ 2.5 × the board it goes through, without coming out of the receiving board. */
 function screwLength(throughThickness: number, receivingDepth: number): number {
@@ -92,25 +112,39 @@ function screwLength(throughThickness: number, receivingDepth: number): number {
 const screwDiameter = (thickness: number) =>
   thickness <= 10 ? 3 : thickness <= 16 ? 3.5 : thickness <= 22 ? 4 : 5;
 
-function fastenerFor(
-  kind: FastenerKind,
-  throughThickness: number,
+/** Drawer runners are sold every 50 mm from 250 mm. */
+const runnerLength = (length: number) => Math.max(250, Math.floor(length / 50) * 50);
+
+function fastenerSize(
+  kind: Fastener['kind'],
+  thickness: number,
   receivingDepth: number,
-): Fastener | undefined {
-  const size = (a: number, b: number) => `${FASTENER_NAMES[kind as Fastener['kind']]} ${a} × ${b}`;
+  length: number,
+): string {
   switch (kind) {
     case 'screw':
-      return {
-        kind,
-        reference: size(screwDiameter(throughThickness), screwLength(throughThickness, receivingDepth)),
-      };
+      return `${screwDiameter(thickness)} × ${screwLength(thickness, receivingDepth)}`;
     case 'pocket':
-      return { kind, reference: size(4, throughThickness >= 15 ? 32 : 25) };
+      return thickness >= 15 ? '4 × 32' : '4 × 25';
     case 'dowel':
-      return { kind, reference: throughThickness >= 16 ? size(8, 40) : size(6, 30) };
-    case 'glue':
-      return undefined;
+      return thickness >= 16 ? '8 × 40' : '6 × 30';
+    case 'biscuit':
+      return thickness >= 15 ? '#20' : '#10';
+    case 'camLock':
+      return thickness >= 16 ? '15 mm' : '12 mm';
+    case 'shelfPin':
+      return '5 mm';
+    case 'hinge':
+      return '35 mm';
+    case 'drawerRunner':
+      return `${runnerLength(length)} mm`;
   }
+}
+
+/** The board showing its edge slides into a groove a third as deep as the other board is thick. */
+function slideFor(project: Project, through: Board, into: Board): Slide {
+  const depth = Math.max(2, Math.round(boardThickness(project, through) / 3));
+  return { slider: into, grooved: through, depth, width: boardThickness(project, into) + SLIDE_CLEARANCE };
 }
 
 /** Every pair of boards touching each other, with its fasteners (automatic or chosen by the user). */
@@ -132,9 +166,10 @@ export function detectJoints(project: Project): Joint[] {
       const key = jointKey(a.board.id, b.board.id);
       const setting = settings.get(key);
       const kind = setting?.kind ?? (edgeToEdge ? 'glue' : 'screw');
-      const auto = kind === 'glue' ? 0 : automaticCount(contact.length);
-      const throughThickness = boardThickness(project, through.board);
+      const auto = automaticCount(kind, contact.length);
+      const thickness = boardThickness(project, through.board);
       const receivingDepth = into.box.max[contact.axis] - into.box.min[contact.axis];
+      const hardware = !NO_HARDWARE.includes(kind);
       joints.push({
         key,
         through: through.board,
@@ -142,8 +177,14 @@ export function detectJoints(project: Project): Joint[] {
         contact,
         kind,
         automaticCount: auto,
-        count: kind === 'glue' ? 0 : (setting?.count ?? auto),
-        fastener: fastenerFor(kind, throughThickness, receivingDepth),
+        count: hardware ? (setting?.count ?? auto) : 0,
+        fastener: hardware
+          ? {
+              kind: kind as Fastener['kind'],
+              size: fastenerSize(kind as Fastener['kind'], thickness, receivingDepth, contact.length),
+            }
+          : undefined,
+        slide: kind === 'slide' ? slideFor(project, through.board, into.board) : undefined,
       });
     }
   });

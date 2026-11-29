@@ -1,4 +1,4 @@
-import { type Object3D, Vector3 } from 'three';
+import { AmbientLight, DirectionalLight, type Object3D, Vector3 } from 'three';
 import { AXES } from '../model/boards';
 import type { Axis } from '../model/types';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -33,4 +33,13 @@ export const axisVector = (axis: Axis): Vector3 =>
 /** World axis along which the vector is the longest. */
 export function dominantAxis(v: Vector3): Axis {
   return AXES.reduce((best, axis) => (Math.abs(v[axis]) > Math.abs(v[best]) ? axis : best));
+}
+
+/** Soft technical lighting: no shadows, two directional lights so every face reads differently. */
+export function addLights(scene: Object3D): void {
+  const key = new DirectionalLight('#ffffff', 1.6);
+  key.position.set(1000, 3000, 2000);
+  const fill = new DirectionalLight('#ffffff', 0.5);
+  fill.position.set(-2000, 1000, -1000);
+  scene.add(new AmbientLight('#ffffff', 1.4), key, fill);
 }
