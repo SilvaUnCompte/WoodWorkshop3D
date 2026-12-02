@@ -102,6 +102,7 @@ export function createBoard(project: Project, template: BoardTemplate, origin: V
     origin,
     thicknessAxis: 'y',
     lengthAxis: 'x',
+    cutouts: [],
   };
 }
 

@@ -605,7 +605,13 @@ li.selected .item-header {
 
 .field-row .field {
   flex: 1;
+  min-width: 0;
   gap: 4px;
+}
+
+.field-row input {
+  min-width: 0;
+  width: 100%;
 }
 
 .field-row .field-label {
@@ -976,9 +982,9 @@ li.selected .item-header {
   font-family: var(--mono);
 }
 
-/* ---------- Build manual ---------- */
+/* ---------- Dialogs ---------- */
 
-.manual-overlay {
+.overlay {
   position: fixed;
   inset: 0;
   z-index: 20;
@@ -989,7 +995,7 @@ li.selected .item-header {
   background: rgba(0, 0, 0, 0.7);
 }
 
-.manual {
+.dialog {
   display: flex;
   flex-direction: column;
   width: min(1200px, 100%);
@@ -999,29 +1005,31 @@ li.selected .item-header {
   border-radius: 4px;
 }
 
-.manual > header,
-.manual > footer {
+.dialog > header,
+.dialog > footer {
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 10px 16px;
 }
 
-.manual > header {
+.dialog > header {
   border-bottom: 1px solid var(--line);
 }
 
-.manual > header h1 {
+.dialog > header h1 {
   margin: 0;
   font-size: 15px;
   font-weight: 500;
   flex: 1;
 }
 
-.manual > footer {
+.dialog > footer {
   justify-content: flex-end;
   border-top: 1px solid var(--line);
 }
+
+/* ---------- Build manual ---------- */
 
 .manual-body {
   flex: 1;
@@ -1120,4 +1128,181 @@ li.selected .item-header {
 .manual-drawings rect {
   fill: var(--accent-dim);
   stroke: var(--accent);
+}
+
+/* ---------- Cutout drawing ---------- */
+
+.cutout-dialog {
+  width: min(1100px, 100%);
+}
+
+.cutout-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.cutout-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-right: 1px solid var(--line);
+}
+
+.cutout-tool {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cutout-tool:hover {
+  border-color: var(--line-strong);
+}
+
+.cutout-tool.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.cutout-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.cutout-icon .dots,
+.cutout-icon .fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+.cutout-tip {
+  display: none;
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 0;
+  z-index: 1;
+  width: 240px;
+  padding: 10px;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--surface-solid);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.cutout-tool:hover .cutout-tip {
+  display: block;
+}
+
+.cutout-tip p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.cutout-tip-picture svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  background: var(--bg);
+  border-radius: 2px;
+}
+
+.cutout-tip svg * {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.cutout-tip .ill-board {
+  fill: var(--surface-raised);
+  stroke: var(--line-strong);
+}
+
+.cutout-tip .ill-cut {
+  fill: var(--bg);
+  stroke: var(--accent);
+}
+
+.cutout-tip .ill-closing {
+  stroke: var(--accent);
+  stroke-dasharray: 5 5;
+}
+
+.cutout-tip .ill-dots circle {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.cutout-tip .ill-target,
+.cutout-tip .ill-cursor {
+  stroke: var(--text);
+}
+
+.cutout-tip .ill-refill {
+  fill: var(--surface-raised);
+  stroke: none;
+}
+
+.cutout-tip .ill-stroke {
+  stroke: var(--danger);
+  stroke-width: 50;
+  stroke-opacity: 0.15;
+  stroke-linecap: round;
+}
+
+.cutout-tip .ill-brush {
+  stroke: var(--danger);
+}
+
+.cutout-tip .ill-removed {
+  fill: rgba(239, 107, 107, 0.3);
+  stroke: var(--danger);
+}
+
+.cutout-tip .ill-cross {
+  stroke: var(--danger);
+}
+
+.cutout-area {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background-image: var(--grid);
+  background-size: 20px 20px;
+}
+
+.cutout-canvas {
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.cutout-canvas[data-tool='eraser'] {
+  cursor: none;
+}
+
+.cutout-canvas[data-tool='superEraser'] {
+  cursor: pointer;
+}
+
+.cutout-hint {
+  flex: 1;
+  font-size: 12px;
 }

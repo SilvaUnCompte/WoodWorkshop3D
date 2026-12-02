@@ -1,17 +1,23 @@
 import {
   BoxGeometry,
+  type BufferGeometry,
   Color,
   EdgesGeometry,
   Group,
   LineBasicMaterial,
   LineSegments,
   Matrix4,
+  ExtrudeGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  Path,
   Quaternion,
+  Shape,
+  Vector2,
   Vector3,
 } from 'three';
+import { solidRegions } from '../model/cutouts';
 import { boardBox, boardThickness, boxCenter, widthAxis, type Box } from '../model/boards';
 import type { FlatPlacement } from '../model/flatLayout';
 import type { Board, Project } from '../model/types';
@@ -23,6 +29,8 @@ const PATCH_OPACITY = 0.45;
 const STRONG_PATCH_OPACITY = 0.9;
 /** Thickness (mm) of a highlighted face patch, so it shows above the face. */
 const PATCH_THICKNESS = 1;
+/** Curved cutout outlines are many small segments: only draw the sharp corners. */
+const EDGE_THRESHOLD_DEGREES = 20;
 const boardColor = new Color(SCENE_COLORS.board);
 const edgeColor = new Color(SCENE_COLORS.boardEdge);
 const accent = new Color(SCENE_COLORS.accent);
@@ -34,24 +42,41 @@ interface Pose {
 
 interface BoardView {
   group: Group;
-  mesh: Mesh<BoxGeometry, MeshLambertMaterial>;
+  mesh: Mesh<BufferGeometry, MeshLambertMaterial>;
   edges: LineSegments<EdgesGeometry, LineBasicMaterial>;
   assembled: Pose;
   flat: Pose;
 }
 
 /** Local frame of a board mesh: length along x, thickness along y, width along z. */
-function assembledPose(project: Project, board: Board): Pose {
+function assembledPose(project: Project, board: Board): Pose & { flipped: boolean } {
   const z = axisVector(widthAxis(board));
   const basis = new Matrix4().makeBasis(axisVector(board.lengthAxis), axisVector(board.thicknessAxis), z);
-  // A box is symmetric: flip the width axis to keep a proper rotation.
-  if (basis.determinant() < 0)
-    basis.makeBasis(axisVector(board.lengthAxis), axisVector(board.thicknessAxis), z.negate());
+  // Flip the width axis to keep a proper rotation (the geometry gets mirrored to match).
+  const flipped = basis.determinant() < 0;
+  if (flipped) basis.makeBasis(axisVector(board.lengthAxis), axisVector(board.thicknessAxis), z.negate());
   const center = boxCenter(boardBox(project, board));
   return {
     position: new Vector3(center.x, center.y, center.z),
     quaternion: new Quaternion().setFromRotationMatrix(basis),
+    flipped,
   };
+}
+
+/** Box, or the board outline extruded with its cutouts, centred like the box. */
+function boardGeometry(board: Board, thickness: number, flipped: boolean): BufferGeometry {
+  const { length, width } = board;
+  if (!board.cutouts.length) return new BoxGeometry(length, thickness, width);
+  const toVector = ([u, v]: [number, number]) => new Vector2(u, flipped ? width - v : v);
+  const shapes = solidRegions(board).map(([outer, ...islands]) => {
+    const shape = new Shape(outer.map(toVector));
+    shape.holes = islands.map((ring) => new Path(ring.map(toVector)));
+    return shape;
+  });
+  // Shape plane (u, v) extruded along z, turned so v follows z and the extrusion follows y.
+  return new ExtrudeGeometry(shapes, { depth: thickness, bevelEnabled: false })
+    .rotateX(Math.PI / 2)
+    .translate(-length / 2, thickness / 2, -width / 2);
 }
 
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
@@ -72,7 +97,8 @@ export class BoardLayer {
     this.root.add(this.patches);
     const flatById = new Map(flat.map((p) => [p.board.id, p]));
     for (const board of project.boards) {
-      const geometry = new BoxGeometry(board.length, boardThickness(project, board), board.width);
+      const assembled = assembledPose(project, board);
+      const geometry = boardGeometry(board, boardThickness(project, board), assembled.flipped);
       const mesh = new Mesh(
         geometry,
         new MeshLambertMaterial({
@@ -87,7 +113,7 @@ export class BoardLayer {
       );
       mesh.userData.boardId = board.id;
       const edges = new LineSegments(
-        new EdgesGeometry(geometry),
+        new EdgesGeometry(geometry, EDGE_THRESHOLD_DEGREES),
         new LineBasicMaterial({ color: edgeColor }),
       );
       const group = new Group();
@@ -97,7 +123,7 @@ export class BoardLayer {
         group,
         mesh,
         edges,
-        assembled: assembledPose(project, board),
+        assembled,
         flat: { position: new Vector3(center.x, center.y, center.z), quaternion: new Quaternion() },
       };
       this.views.set(board.id, view);

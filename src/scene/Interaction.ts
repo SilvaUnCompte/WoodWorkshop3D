@@ -10,6 +10,8 @@ import { axisVector, dominantAxis } from './three-utils';
 /** Magnet distance, in screen pixels so it feels the same at any zoom. */
 const MAGNET_PX = 10;
 /** Pointer travel (px) below which a press on empty space counts as a click. */
+/** Distance (mm) under which a hit point lies on an outer face of the board. */
+const FACE_TOLERANCE = 0.5;
 const CLICK_TOLERANCE_PX = 4;
 /** Below this vertical component of the view direction, a horizontal drag plane is too grazing to use. */
 const GRAZING_SLOPE = 0.35;
@@ -197,7 +199,12 @@ export class Interaction {
   private faceOf(hit: Intersection, boardId: string): Face {
     const normal = hit.face!.normal.clone().transformDirection(hit.object.matrixWorld);
     const axis = dominantAxis(normal);
-    return { boardId, axis, sign: normal[axis] > 0 ? 1 : -1 };
+    const sign = normal[axis] > 0 ? 1 : -1;
+    const board = findBoard(this.store.state, boardId)!;
+    const box = boardBox(this.store.state, board);
+    // The inner walls of a cutout are not outer faces: grabbing them moves the board.
+    const outer = Math.abs(hit.point[axis] - (sign > 0 ? box.max[axis] : box.min[axis])) < FACE_TOLERANCE;
+    return outer ? { boardId, axis, sign } : { boardId, axis: board.thicknessAxis, sign: 1 };
   }
 
   private magnetThreshold(point: Vector3): number {

@@ -6,6 +6,7 @@ import type { EditorState } from '../model/EditorState';
 import type { Store } from '../model/Store';
 import type { Board } from '../model/types';
 import { el } from '../utils/dom';
+import { openCutoutDialog } from './CutoutDialog';
 import { actionRow, numberField, readonlyField, selectField, textField } from './form';
 
 function boardCard(store: Store, commands: BoardCommands, board: Board): HTMLElement {
@@ -21,12 +22,16 @@ function boardCard(store: Store, commands: BoardCommands, board: Board): HTMLEle
       templates.map((tpl) => [tpl.id, templateLabel(tpl)]),
       (templateId) => commands.edit((b) => (b.templateId = templateId)),
     ),
-    numberField(t('editor.length'), board.length, (v) => commands.edit((b) => (b.length = v)), {
-      min: MIN_DIMENSION,
-    }),
-    numberField(t('editor.width'), board.width, (v) => commands.edit((b) => (b.width = v)), {
-      min: MIN_DIMENSION,
-    }),
+    el(
+      'div',
+      { className: 'field-row' },
+      numberField(t('editor.length'), board.length, (v) => commands.edit((b) => (b.length = v)), {
+        min: MIN_DIMENSION,
+      }),
+      numberField(t('editor.width'), board.width, (v) => commands.edit((b) => (b.width = v)), {
+        min: MIN_DIMENSION,
+      }),
+    ),
     readonlyField(t('editor.thickness'), `${boardThickness(project, board)} mm`),
     el(
       'div',
@@ -37,6 +42,12 @@ function boardCard(store: Store, commands: BoardCommands, board: Board): HTMLEle
         ),
       ),
     ),
+    actionRow({
+      text: board.cutouts.length
+        ? `${t('cutout.open')} · ${t('cutout.count', { count: board.cutouts.length })}`
+        : t('cutout.open'),
+      onClick: () => openCutoutDialog(board, (cutouts) => commands.edit((b) => (b.cutouts = cutouts))),
+    }),
     actionRow(
       { text: t('editor.turn'), onClick: () => commands.rotate('y') },
       { text: t('editor.tipOver'), onClick: () => commands.rotate('x') },

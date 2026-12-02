@@ -190,6 +190,36 @@ export const en = {
       paint: 'Paint or varnish: {{area}} per coat.',
     },
   },
+  cutout: {
+    open: '✂ Draw a cutout',
+    count_one: '{{count}} cutout',
+    count_other: '{{count}} cutouts',
+    title: 'Cutouts · {{name}}',
+    undo: '↶ Undo',
+    redo: '↷ Redo',
+    undoTitle: 'Undo (Ctrl+Z)',
+    redoTitle: 'Redo (Ctrl+Y)',
+    cancel: 'Cancel',
+    validate: 'Validate',
+    tools: {
+      free: {
+        name: 'Free pencil',
+        help: 'Hold the button and draw. On release the shape closes with a straight line. Whatever goes past the board is ignored.',
+      },
+      polygon: {
+        name: 'Geometric pencil',
+        help: 'Click to place each corner. Click the first point again or press Enter to close the shape. Backspace removes the last point, Escape drops the shape.',
+      },
+      eraser: {
+        name: 'Eraser',
+        help: 'Paint over a cutout to fill it back with wood, like a wide round brush.',
+      },
+      superEraser: {
+        name: 'Super eraser',
+        help: 'Click a cutout to remove it entirely.',
+      },
+    },
+  },
 };
 
 type Shape<T> = {

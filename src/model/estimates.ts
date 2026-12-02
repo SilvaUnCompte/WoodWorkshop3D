@@ -1,4 +1,5 @@
 import { boardThickness, dimensionOn, findTemplate } from './boards';
+import { solidStats } from './cutouts';
 import type { Fastener, Joint } from './joints';
 import type { BoardTemplate, Project } from './types';
 
@@ -45,6 +46,10 @@ export function computeEstimates(project: Project, joints: Joint[]): Estimates {
     else group.items.push({ length, width, thickness, names: [board.name], adjusted });
     group.area += (length * width) / MM2_PER_M2;
     paint += 2 * (length * width + length * thickness + width * thickness);
+    // Cutouts remove wood from both faces and add the inner edges.
+    const solid = solidStats(board);
+    paint -= 2 * (board.length * board.width - solid.area);
+    paint += (solid.perimeter - 2 * (board.length + board.width)) * thickness;
   }
   // A contact hides a patch on both boards.
   for (const joint of joints) paint -= 2 * joint.contact.area;

@@ -199,4 +199,34 @@ export const fr: Translations = {
       paint: 'Peinture ou vernis : {{area}} par couche.',
     },
   },
+  cutout: {
+    open: '✂ Dessiner une découpe',
+    count_one: '{{count}} découpe',
+    count_other: '{{count}} découpes',
+    title: 'Découpes · {{name}}',
+    undo: '↶ Annuler',
+    redo: '↷ Rétablir',
+    undoTitle: 'Annuler (Ctrl+Z)',
+    redoTitle: 'Rétablir (Ctrl+Y)',
+    cancel: 'Annuler',
+    validate: 'Valider',
+    tools: {
+      free: {
+        name: 'Crayon libre',
+        help: 'Maintiens le clic et dessine. Au relâchement, la forme se ferme par une droite. Ce qui dépasse de la planche est ignoré.',
+      },
+      polygon: {
+        name: 'Crayon géométrique',
+        help: 'Clique pour placer chaque angle. Reclique sur le premier point ou appuie sur Entrée pour fermer la forme. Retour arrière retire le dernier point, Échap abandonne la forme.',
+      },
+      eraser: {
+        name: 'Gomme',
+        help: 'Passe sur une découpe pour la reboucher, comme un gros pinceau rond.',
+      },
+      superEraser: {
+        name: 'Super gomme',
+        help: 'Clique sur une découpe pour la retirer entièrement.',
+      },
+    },
+  },
 };

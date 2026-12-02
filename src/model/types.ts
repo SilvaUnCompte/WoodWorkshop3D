@@ -19,6 +19,13 @@ export interface BoardTemplate {
   builtin: boolean;
 }
 
+/** 2D point in board coordinates: `u` along the length, `v` along the width, from the min corner. */
+export type Point2 = [u: number, v: number];
+/** Closed polygon, first point not repeated at the end. */
+export type Ring = Point2[];
+/** Hole through a board: outer ring, then the rings of the wood islands left inside it. */
+export type Cutout = Ring[];
+
 /**
  * Axis-aligned board. Its thickness comes from the template; `thicknessAxis` and `lengthAxis`
  * say along which world axes the thickness and the length lie (the width takes the last one).
@@ -33,6 +40,7 @@ export interface Board {
   origin: Vec3;
   thicknessAxis: Axis;
   lengthAxis: Axis;
+  cutouts: Cutout[];
 }
 
 export const FIXED_KINDS = ['screw', 'pocket', 'dowel', 'biscuit', 'glue'] as const;

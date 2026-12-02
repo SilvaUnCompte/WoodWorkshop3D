@@ -4,6 +4,7 @@ import { StepRenderer } from '../scene/StepRenderer';
 import { el } from '../utils/dom';
 import { boardDrawing } from './EstimatesPage';
 import { buildManual, type ManualStep } from './manualSteps';
+import { openOverlay } from './overlay';
 
 const IMAGE_SIZE = { width: 900, height: 600 };
 /** Width (px) of the longest board in the cutting step drawings. */
@@ -50,22 +51,18 @@ export function openManual(project: Project): void {
   const main = el('div', { className: 'manual-main' });
   const previous = el('button', { className: 'tool-button', textContent: t('manual.previous') });
   const next = el('button', { className: 'tool-button primary', textContent: t('manual.next') });
-  const overlay = el(
+  const dialog = el(
     'div',
-    { className: 'manual-overlay' },
+    { className: 'dialog manual' },
     el(
-      'div',
-      { className: 'manual' },
-      el(
-        'header',
-        {},
-        el('h1', { textContent: t('manual.title') }),
-        counter,
-        el('button', { className: 'tool-button', textContent: t('manual.close'), onclick: () => close() }),
-      ),
-      el('div', { className: 'manual-body' }, toc, main),
-      el('footer', {}, previous, next),
+      'header',
+      {},
+      el('h1', { textContent: t('manual.title') }),
+      counter,
+      el('button', { className: 'tool-button', textContent: t('manual.close'), onclick: () => close() }),
     ),
+    el('div', { className: 'manual-body' }, toc, main),
+    el('footer', {}, previous, next),
   );
 
   const show = (index: number) => {
@@ -101,23 +98,18 @@ export function openManual(project: Project): void {
     );
   };
 
-  // Captures the keys so the editor shortcuts stay quiet while the manual is open.
-  const onKey = (event: KeyboardEvent) => {
-    event.stopPropagation();
-    if (event.key === 'ArrowRight') show(current + 1);
-    else if (event.key === 'ArrowLeft') show(current - 1);
-    else if (event.key === 'Escape') close();
-  };
-  const close = () => {
-    window.removeEventListener('keydown', onKey, true);
-    renderer.dispose();
-    overlay.remove();
-  };
+  const close = openOverlay(
+    dialog,
+    (event) => {
+      if (event.key === 'ArrowRight') show(current + 1);
+      else if (event.key === 'ArrowLeft') show(current - 1);
+      else if (event.key === 'Escape') close();
+    },
+    () => renderer.dispose(),
+  );
 
   toc.append(...steps.map((step, i) => el('li', { textContent: step.title, onclick: () => show(i) })));
   previous.onclick = () => show(current - 1);
   next.onclick = () => show(current + 1);
-  window.addEventListener('keydown', onKey, true);
-  document.body.append(overlay);
   show(0);
 }

@@ -23,6 +23,7 @@ const boardSchema = z
     origin: z.object({ x: z.number(), y: z.number(), z: z.number() }),
     thicknessAxis: axis,
     lengthAxis: axis,
+    cutouts: z.array(z.array(z.array(z.tuple([z.number(), z.number()])))).default([]),
   })
   .refine((board) => board.thicknessAxis !== board.lengthAxis, 'Thickness and length axes must differ');
 
