@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import type { EditorState } from '../model/EditorState';
 import type { ViewPreset } from '../scene/CameraRig';
 import { el } from '../utils/dom';
+import { openHelp } from './HelpDialog';
 
 interface ToolbarActions {
   setPreset(preset: ViewPreset): void;
@@ -42,6 +43,12 @@ export function createEditorToolbar(editor: EditorState, actions: ToolbarActions
       textContent: t('editor.recenter'),
       title: t('editor.recenterTitle'),
       onclick: actions.fit,
+    }),
+    el('button', {
+      className: 'tool-button',
+      textContent: t('help.button'),
+      title: t('help.buttonTitle'),
+      onclick: openHelp,
     }),
   );
 }

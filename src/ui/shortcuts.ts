@@ -2,6 +2,7 @@ import type { BoardCommands } from '../editing/commands';
 import { TABS, type EditorState } from '../model/EditorState';
 import type { Store } from '../model/Store';
 import type { ViewPreset } from '../scene/CameraRig';
+import { openHelp } from './HelpDialog';
 
 const VIEW_KEYS: Record<string, ViewPreset> = { q: 'iso', f: 'front', s: 'side', t: 'top' };
 
@@ -51,6 +52,8 @@ export function registerShortcuts(
       commands.rotate(event.shiftKey ? 'x' : 'y');
     } else if (editing && (key === 'delete' || key === 'backspace')) {
       commands.remove();
+    } else if (event.key === '?') {
+      openHelp();
     } else if (key === 'escape') {
       editor.set({ selectedId: undefined, selectedJoint: undefined, flat: false });
     } else {
