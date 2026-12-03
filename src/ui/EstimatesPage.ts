@@ -3,6 +3,7 @@ import { fastenerLabel, templateLabel } from '../i18n/labels';
 import { computeEstimates, type CutGroup, type Estimates } from '../model/estimates';
 import { detectJoints } from '../model/joints';
 import type { Store } from '../model/Store';
+import type { Cutout } from '../model/types';
 import { el } from '../utils/dom';
 import { formatArea } from '../utils/format';
 
@@ -31,7 +32,12 @@ function tile(label: string, value: string, tooltip?: string): HTMLElement {
 }
 
 /** Board outline drawn to scale. */
-export function boardDrawing(length: number, width: number, scale: number): SVGSVGElement {
+export function boardDrawing(
+  length: number,
+  width: number,
+  scale: number,
+  cutouts: Cutout[] = [],
+): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const w = Math.max(2, length * scale);
   const h = Math.max(2, width * scale);
@@ -41,6 +47,15 @@ export function boardDrawing(length: number, width: number, scale: number): SVGS
   const rect = document.createElementNS(ns, 'rect');
   Object.entries({ x: 1, y: 1, width: w, height: h }).forEach(([k, v]) => rect.setAttribute(k, String(v)));
   svg.append(rect);
+  for (const cutout of cutouts) {
+    const path = document.createElementNS(ns, 'path');
+    const d = cutout.map(
+      (ring) => 'M' + ring.map(([u, v]) => `${1 + u * scale},${1 + v * scale}`).join('L') + 'Z',
+    );
+    path.setAttribute('d', d.join(''));
+    path.setAttribute('class', 'cutout');
+    svg.append(path);
+  }
   return svg;
 }
 
@@ -58,7 +73,7 @@ function cutGroup(group: CutGroup, scale: number): HTMLElement {
       el(
         'div',
         { className: 'cut-item' },
-        el('div', { className: 'cut-drawing' }, boardDrawing(item.length, item.width, scale)),
+        el('div', { className: 'cut-drawing' }, boardDrawing(item.length, item.width, scale, item.cutouts)),
         el('span', {
           className: 'cut-size',
           textContent: `${item.length} × ${item.width}${item.adjusted ? ' *' : ''}`,

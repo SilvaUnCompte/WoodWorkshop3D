@@ -76,6 +76,11 @@ export async function exportReport(store: Store): Promise<void> {
       const height = Math.max(1, item.width * scale);
       ensure(Math.max(height, LINE) + 3);
       pdf.rect(PAGE.margin, y - 3, Math.max(1, item.length * scale), height);
+      for (const ring of item.cutouts.flat()) {
+        const points = ring.map(([u, v]) => [PAGE.margin + u * scale, y - 3 + v * scale]);
+        const segments = points.slice(1).map(([px, py], i) => [px - points[i][0], py - points[i][1]]);
+        pdf.lines(segments, points[0][0], points[0][1], [1, 1], 'S', true);
+      }
       const x = PAGE.margin + DRAWING_MAX + 6;
       pdf.text(`${item.length} × ${item.width}${item.adjusted ? ' *' : ''}`, x, y);
       pdf.text(`× ${item.names.length}`, x + 35, y);

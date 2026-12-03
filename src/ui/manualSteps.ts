@@ -4,7 +4,7 @@ import { findTemplate } from '../model/boards';
 import { computeEstimates, cutSizes } from '../model/estimates';
 import { detectJoints, type Joint } from '../model/joints';
 import { assemblyOrder, MOUNTED_LAST } from '../model/manual';
-import type { FastenerKind, Project } from '../model/types';
+import type { Cutout, FastenerKind, Project } from '../model/types';
 import type { StepView } from '../scene/StepRenderer';
 import { formatArea } from '../utils/format';
 
@@ -19,7 +19,7 @@ export interface ManualStep {
   /** 3D view of the step; undefined for steps without a picture. */
   view?: StepView | 'all';
   /** Board drawings shown instead of a 3D view (cutting step). */
-  drawings?: { label: string; length: number; width: number }[];
+  drawings?: { label: string; length: number; width: number; cutouts: Cutout[] }[];
 }
 
 const TOOLS_BY_KIND: Partial<Record<FastenerKind, string>> = {

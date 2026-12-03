@@ -1,4 +1,5 @@
 import { AXES, boardBox, boardThickness, otherAxes, type Box } from './boards';
+import { solidShare } from './cutouts';
 import type { Axis, Board, FastenerKind, JointSetting, Project } from './types';
 
 /** Faces closer than this (mm) are considered in contact. */
@@ -11,6 +12,8 @@ const SHORT_JOINT = 60;
 const SCREW_MARGIN = 3;
 /** Play (mm) left in a groove so the board slides in. */
 const SLIDE_CLEARANCE = 1;
+/** Below this share of wood left, a cut out contact is no joint any more. */
+const MIN_SHARE = 0.02;
 const SCREW_LENGTHS = [12, 16, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100];
 
 /** Contact patch between two boards: a rectangle lying at `coordinate` on `axis`. */
@@ -154,8 +157,15 @@ export function detectJoints(project: Project): Joint[] {
   const joints: Joint[] = [];
   boxes.forEach((a, i) => {
     for (const b of boxes.slice(i + 1)) {
-      const contact = contactBetween(a.box, b.box);
-      if (!contact) continue;
+      const touching = contactBetween(a.box, b.box);
+      if (!touching) continue;
+      // Cutouts take their share of the patch away.
+      const share = Math.min(
+        solidShare(a.board, touching, touching.axis),
+        solidShare(b.board, touching, touching.axis),
+      );
+      if (share < MIN_SHARE) continue;
+      const contact = { ...touching, area: touching.area * share, length: touching.length * share };
       const aFace = a.board.thicknessAxis === contact.axis;
       const bFace = b.board.thicknessAxis === contact.axis;
       // Fasteners go through the board showing its large face, the thinner one when both do.

@@ -1,19 +1,21 @@
 import polygonClipping, { type MultiPolygon, type Polygon } from 'polygon-clipping';
-import type { Board, Cutout, Point2, Ring } from './types';
+import { widthAxis, type Box } from './boards';
+import type { Axis, Board, Cutout, Point2, Ring } from './types';
 
 const CIRCLE_SEGMENTS = 32;
 
-function rect(board: Pick<Board, 'length' | 'width'>): Polygon {
-  const { length: l, width: w } = board;
+function rectangle(u0: number, v0: number, u1: number, v1: number): Polygon {
   return [
     [
-      [0, 0],
-      [l, 0],
-      [l, w],
-      [0, w],
+      [u0, v0],
+      [u1, v0],
+      [u1, v1],
+      [u0, v1],
     ],
   ];
 }
+
+const rect = (board: Pick<Board, 'length' | 'width'>) => rectangle(0, 0, board.length, board.width);
 
 /** polygon-clipping repeats the first point at the end of each ring: drop it. */
 function open(result: MultiPolygon): Cutout[] {
@@ -48,15 +50,39 @@ function ringPerimeter(ring: Ring): number {
   return ring.reduce((sum, p, i) => sum + distance(p, ring[(i + 1) % ring.length]), 0);
 }
 
-/** Area (mm²) of one face and length (mm) of every outline of the wood left. */
-export function solidStats(board: Board): { area: number; perimeter: number } {
+function stats(polygons: Cutout[]): { area: number; perimeter: number } {
   let area = 0;
   let perimeter = 0;
-  for (const [outer, ...islands] of solidRegions(board)) {
+  for (const [outer, ...islands] of polygons) {
     area += ringArea(outer) - islands.reduce((sum, ring) => sum + ringArea(ring), 0);
     perimeter += [outer, ...islands].reduce((sum, ring) => sum + ringPerimeter(ring), 0);
   }
   return { area, perimeter };
+}
+
+/** Area (mm²) of one face and length (mm) of every outline of the wood left. */
+export const solidStats = (board: Board) => stats(solidRegions(board));
+
+/** Width (mm) of the band along an edge used to measure how much of that edge is left. */
+const EDGE_BAND = 1;
+
+/**
+ * Share (0 to 1) of a contact patch that is still wood on this board. The patch is a world box
+ * flat along `axis`: on a large face it is measured as is, on an edge as a thin band along it.
+ */
+export function solidShare(board: Board, box: Box, axis: Axis): number {
+  if (!board.cutouts.length) return 1;
+  const range = (along: Axis, size: number): [number, number] => {
+    if (along !== axis) return [box.min[along] - board.origin[along], box.max[along] - board.origin[along]];
+    const atMin = box.min[along] - board.origin[along] < size / 2;
+    return atMin ? [0, EDGE_BAND] : [size - EDGE_BAND, size];
+  };
+  const [u0, u1] = range(board.lengthAxis, board.length);
+  const [v0, v1] = range(widthAxis(board), board.width);
+  const total = (u1 - u0) * (v1 - v0);
+  if (total <= 0) return 0;
+  const left = open(polygonClipping.intersection(rectangle(u0, v0, u1, v1), solidRegions(board)));
+  return stats(left).area / total;
 }
 
 export function distance([x1, y1]: Point2, [x2, y2]: Point2): number {

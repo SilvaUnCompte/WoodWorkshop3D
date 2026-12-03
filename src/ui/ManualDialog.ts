@@ -24,7 +24,7 @@ function stepVisual(
         el(
           'figure',
           {},
-          boardDrawing(d.length, d.width, scale),
+          boardDrawing(d.length, d.width, scale, d.cutouts),
           el('figcaption', { textContent: `${d.label} · ${d.length} × ${d.width}` }),
         ),
       ),

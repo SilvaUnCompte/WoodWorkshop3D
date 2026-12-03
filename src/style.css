@@ -952,6 +952,13 @@ li.selected .item-header {
   stroke-width: 1;
 }
 
+svg .cutout {
+  fill: var(--bg);
+  fill-rule: evenodd;
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
 .cut-size,
 .cut-qty {
   font-family: var(--mono);
