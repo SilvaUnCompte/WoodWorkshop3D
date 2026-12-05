@@ -18,6 +18,8 @@ export const en = {
     osb: 'OSB',
   },
   preparation: {
+    pricePlaceholder: '€/m²',
+    priceTitle: 'Price per m² of sheet (optional), used for the estimated cost',
     title: 'Available boards',
     intro:
       'Check the boards you can use: they are offered when adding a board in the editor. Length and width are then set on each board.',
@@ -97,6 +99,9 @@ export const en = {
     drawerRunner: 'Drawer runner {{size}}',
   },
   estimates: {
+    cost: 'Estimated cost',
+    costHelp:
+      'Boards only: board area of each template × its price per m² (set in Preparation). Boards without a price are not counted.',
     title: 'Estimates',
     csv: 'Cut list (CSV)',
     csvTitle: 'For a spreadsheet or a cutting optimiser',

@@ -340,6 +340,11 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 
+.template-row .price-input {
+  width: 84px;
+  margin-left: auto;
+}
+
 .template-row .name {
   flex: 2;
 }

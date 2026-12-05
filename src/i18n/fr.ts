@@ -19,6 +19,8 @@ export const fr: Translations = {
     osb: 'OSB',
   },
   preparation: {
+    pricePlaceholder: '€/m²',
+    priceTitle: 'Prix au m² de panneau (facultatif), pour le coût estimé',
     title: 'Planches disponibles',
     intro:
       "Coche les planches utilisables : elles sont proposées à l'ajout d'une planche dans l'éditeur. Longueur et largeur se règlent ensuite sur chaque planche.",
@@ -104,6 +106,9 @@ export const fr: Translations = {
     drawerRunner: 'Coulisse {{size}}',
   },
   estimates: {
+    cost: 'Coût estimé',
+    costHelp:
+      'Planches seulement : surface de planche de chaque modèle × son prix au m² (saisi dans Préparation). Les planches sans prix ne sont pas comptées.',
     title: 'Estimations',
     csv: 'Liste de débit (CSV)',
     csvTitle: 'Pour un tableur ou un optimiseur de découpe',

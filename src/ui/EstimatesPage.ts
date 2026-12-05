@@ -5,7 +5,7 @@ import { detectJoints } from '../model/joints';
 import type { Store } from '../model/Store';
 import type { Cutout } from '../model/types';
 import { el } from '../utils/dom';
-import { formatArea } from '../utils/format';
+import { formatArea, formatPrice } from '../utils/format';
 
 /** Width (px) of the longest board in the cut list drawings. */
 const DRAWING_MAX_PX = 160;
@@ -67,7 +67,10 @@ function cutGroup(group: CutGroup, scale: number): HTMLElement {
       'h3',
       {},
       templateLabel(group.template),
-      el('span', { className: 'muted', textContent: ` · ${formatArea(group.area)}` }),
+      el('span', {
+        className: 'muted',
+        textContent: ` · ${formatArea(group.area)}${group.cost === undefined ? '' : ` · ${formatPrice(group.cost)}`}`,
+      }),
     ),
     ...group.items.map((item) =>
       el(
@@ -99,6 +102,9 @@ function render(estimates: Estimates, boardCount: number): (Node | string)[] {
       tile(t('estimates.boardArea'), formatArea(estimates.boardArea), t('estimates.boardAreaHelp')),
       tile(t('estimates.paintArea'), formatArea(estimates.paintArea), t('estimates.paintAreaHelp')),
       tile(t('estimates.fasteners'), String(fastenerTotal)),
+      estimates.cost === undefined
+        ? null
+        : tile(t('estimates.cost'), formatPrice(estimates.cost), t('estimates.costHelp')),
     ),
     el('h2', { textContent: t('estimates.cutList') }),
     estimates.cutList.length

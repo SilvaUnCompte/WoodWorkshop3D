@@ -17,6 +17,8 @@ export interface BoardTemplate {
   enabled: boolean;
   /** Standard template shipped with the app (cannot be deleted). */
   builtin: boolean;
+  /** Price per m² of sheet, in the user's currency. */
+  price?: number;
 }
 
 /** 2D point in board coordinates: `u` along the length, `v` along the width, from the min corner. */

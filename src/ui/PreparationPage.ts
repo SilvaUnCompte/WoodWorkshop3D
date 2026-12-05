@@ -30,6 +30,30 @@ function enabledToggle(store: Store, template: BoardTemplate): HTMLInputElement 
   return input;
 }
 
+/** Price per m²: empty clears it. */
+function priceInput(store: Store, template: BoardTemplate): HTMLInputElement {
+  const input = el('input', {
+    type: 'number',
+    min: '0',
+    step: '0.01',
+    value: template.price === undefined ? '' : String(template.price),
+    className: 'price-input',
+    placeholder: t('preparation.pricePlaceholder'),
+    title: t('preparation.priceTitle'),
+  });
+  input.addEventListener('change', () => {
+    if (!input.checkValidity()) {
+      input.value = template.price === undefined ? '' : String(template.price);
+      return;
+    }
+    store.update((project) => {
+      const target = project.templates.find((tpl) => tpl.id === template.id);
+      if (target) target.price = input.value === '' ? undefined : Number(input.value);
+    });
+  });
+  return input;
+}
+
 function standardGroups(store: Store): HTMLElement[] {
   const groups = new Map<string, BoardTemplate[]>();
   for (const template of store.state.templates.filter((tpl) => tpl.builtin)) {
@@ -48,6 +72,7 @@ function standardGroups(store: Store): HTMLElement[] {
           enabledToggle(store, template),
           el('span', { className: 'thickness', textContent: `${template.thickness} mm` }),
           usageBadge(store, template),
+          priceInput(store, template),
         ),
       ),
     ),
@@ -102,6 +127,7 @@ function customRow(store: Store, template: BoardTemplate): HTMLElement {
     }),
     el('span', { className: 'unit', textContent: 'mm' }),
     usageBadge(store, template),
+    priceInput(store, template),
     el('button', {
       className: 'icon-button danger',
       textContent: '×',

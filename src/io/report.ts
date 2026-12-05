@@ -4,7 +4,7 @@ import { computeEstimates } from '../model/estimates';
 import { detectJoints } from '../model/joints';
 import type { Store } from '../model/Store';
 import { downloadBlob } from '../utils/download';
-import { formatArea } from '../utils/format';
+import { formatArea, formatPrice } from '../utils/format';
 
 const BASE_NAME = 'woodworkshop3d';
 /** A4 portrait, in mm. */
@@ -61,6 +61,11 @@ export async function exportReport(store: Store): Promise<void> {
   y += 1;
   paragraph(`${t('estimates.paintArea')}: ${formatArea(estimates.paintArea)}`);
   paragraph(t('estimates.paintAreaHelp'), 8);
+  if (estimates.cost !== undefined) {
+    y += 1;
+    paragraph(`${t('estimates.cost')}: ${formatPrice(estimates.cost)}`);
+    paragraph(t('estimates.costHelp'), 8);
+  }
 
   heading(t('report.cutList'));
   const longest = Math.max(1, ...estimates.cutList.flatMap((g) => g.items.map((i) => i.length)));

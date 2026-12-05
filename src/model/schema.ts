@@ -11,6 +11,7 @@ const templateSchema = z.object({
   thickness: positive,
   enabled: z.boolean(),
   builtin: z.boolean(),
+  price: z.number().nonnegative().optional(),
 });
 
 const boardSchema = z

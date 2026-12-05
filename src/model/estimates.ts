@@ -22,6 +22,8 @@ export interface CutGroup {
   items: CutItem[];
   /** Board area of the group, m². */
   area: number;
+  /** Area × price per m², when the template has a price. */
+  cost?: number;
 }
 
 export interface Estimates {
@@ -29,6 +31,8 @@ export interface Estimates {
   fasteners: [fastener: Fastener, quantity: number][];
   /** Boards seen as 2D sheets: one face each, m². */
   boardArea: number;
+  /** Cost of the boards whose template has a price; undefined when none has. */
+  cost?: number;
   /** Every visible face of the furniture: the 6 faces of each board minus the faces hidden by joints, m². */
   paintArea: number;
 }
@@ -65,6 +69,10 @@ export function computeEstimates(project: Project, joints: Joint[]): Estimates {
     const key = `${fastener.kind} ${fastener.size}`;
     fasteners.set(key, [fastener, (fasteners.get(key)?.[1] ?? 0) + count]);
   }
+  for (const group of groups.values()) {
+    if (group.template.price !== undefined) group.cost = group.area * group.template.price;
+  }
+  const costs = [...groups.values()].flatMap((g) => (g.cost === undefined ? [] : [g.cost]));
   const templateOrder = project.templates.map((t) => t.id);
   const cutList = [...groups.values()]
     .sort((a, b) => templateOrder.indexOf(a.template.id) - templateOrder.indexOf(b.template.id))
@@ -74,6 +82,7 @@ export function computeEstimates(project: Project, joints: Joint[]): Estimates {
     fasteners: [...fasteners].sort(([a], [b]) => a.localeCompare(b)).map(([, entry]) => entry),
     boardArea: cutList.reduce((sum, g) => sum + g.area, 0),
     paintArea: paint / MM2_PER_M2,
+    cost: costs.length ? costs.reduce((sum, c) => sum + c, 0) : undefined,
   };
 }
 
