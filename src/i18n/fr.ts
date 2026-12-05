@@ -71,6 +71,7 @@ export const fr: Translations = {
     uncheckedTemplate: '{{name}} utilise une planche décochée ({{template}})',
   },
   joints: {
+    reverse: "Fixer dans l'autre sens",
     title: 'Jointures · {{count}}',
     hint: 'Détectées à partir des planches en contact. Les fixations traversent la première planche vers la seconde. Clique sur une jointure pour centrer la vue dessus.',
     none: "Aucune planche n'en touche une autre pour l'instant.",

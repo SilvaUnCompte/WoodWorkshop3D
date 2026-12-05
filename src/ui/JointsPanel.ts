@@ -60,7 +60,12 @@ function jointRow(store: Store, editor: EditorState, joint: Joint): HTMLElement 
       onmouseenter: () => editor.set({ hoveredJoint: joint.key }),
       onmouseleave: () => editor.set({ hoveredJoint: undefined }),
       onclick: (event: MouseEvent) => {
-        if (!(event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement)) {
+        const target = event.target;
+        const control =
+          target instanceof HTMLSelectElement ||
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLButtonElement;
+        if (!control) {
           editor.set({ selectedJoint: selected ? undefined : joint.key });
         }
       },
@@ -71,6 +76,17 @@ function jointRow(store: Store, editor: EditorState, joint: Joint): HTMLElement 
       el('span', { textContent: joint.through.name }),
       el('span', { className: 'arrow', textContent: ' → ' }),
       el('span', { textContent: joint.into.name }),
+      joint.reversible
+        ? el('button', {
+            className: 'icon-button',
+            textContent: '⇄',
+            title: t('joints.reverse'),
+            onclick: () =>
+              update({
+                reversed: !store.state.joints.find((s) => s.key === joint.key)?.reversed || undefined,
+              }),
+          })
+        : null,
     ),
     el('td', { className: 'mono muted', textContent: `${sides.join(' × ')} mm` }),
     el(

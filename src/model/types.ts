@@ -54,6 +54,8 @@ export interface JointSetting {
   kind?: FastenerKind;
   /** Overrides the automatic fastener count. */
   count?: number;
+  /** Fasteners go the other way (only when both boards show the same kind of face). */
+  reversed?: boolean;
 }
 
 export interface Project {

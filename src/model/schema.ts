@@ -38,6 +38,7 @@ export const projectSchema = z
           key: z.string(),
           kind: z.enum([...FIXED_KINDS, ...REMOVABLE_KINDS]).optional(),
           count: z.number().int().nonnegative().optional(),
+          reversed: z.boolean().optional(),
         }),
       )
       .default([]),

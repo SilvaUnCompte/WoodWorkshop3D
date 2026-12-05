@@ -64,6 +64,7 @@ export const en = {
     uncheckedTemplate: '{{name}} uses an unchecked board ({{template}})',
   },
   joints: {
+    reverse: 'Fasten the other way',
     title: 'Joints · {{count}}',
     hint: 'Detected from boards in contact. Fasteners go through the first board into the second. Click a joint to focus on it.',
     none: 'No boards touching each other yet.',

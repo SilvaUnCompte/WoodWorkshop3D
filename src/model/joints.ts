@@ -52,6 +52,8 @@ export interface Joint {
   kind: FastenerKind;
   count: number;
   automaticCount: number;
+  /** Both boards show the same kind of face: the fasteners can go either way. */
+  reversible: boolean;
   fastener?: Fastener;
   slide?: Slide;
 }
@@ -171,10 +173,12 @@ export function detectJoints(project: Project): Joint[] {
       // Fasteners go through the board showing its large face, the thinner one when both do.
       const aThrough =
         aFace && (!bFace || boardThickness(project, a.board) <= boardThickness(project, b.board));
-      const [through, into] = aThrough || !bFace ? [a, b] : [b, a];
-      const edgeToEdge = !aFace && !bFace;
       const key = jointKey(a.board.id, b.board.id);
       const setting = settings.get(key);
+      const reversible = aFace === bFace;
+      const forward = aThrough || !bFace;
+      const [through, into] = forward !== (reversible && !!setting?.reversed) ? [a, b] : [b, a];
+      const edgeToEdge = !aFace && !bFace;
       const kind = setting?.kind ?? (edgeToEdge ? 'glue' : 'screw');
       const auto = automaticCount(kind, contact.length);
       const thickness = boardThickness(project, through.board);
@@ -187,6 +191,7 @@ export function detectJoints(project: Project): Joint[] {
         contact,
         kind,
         automaticCount: auto,
+        reversible,
         count: hardware ? (setting?.count ?? auto) : 0,
         fastener: hardware
           ? {
@@ -209,7 +214,7 @@ export function updateJointSetting(project: Project, key: string, patch: Partial
     project.joints.push(setting);
   }
   Object.assign(setting, patch);
-  if (setting.kind === undefined && setting.count === undefined) {
+  if (setting.kind === undefined && setting.count === undefined && !setting.reversed) {
     project.joints = project.joints.filter((s) => s !== setting);
   }
 }
