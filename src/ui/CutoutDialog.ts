@@ -12,6 +12,20 @@ const MARGIN = 48;
 const CLOSE_DISTANCE = 10;
 const MIN_STEP = 3;
 const ERASER_RADIUS = 18;
+/** Grid (mm) the geometric tools snap to, unless Alt is held. */
+const SNAP = 5;
+const SHAPE_TOOLS: Tool[] = ['rectangle', 'circle'];
+
+const snap = (point: Point2, free: boolean): Point2 =>
+  free ? point : [Math.round(point[0] / SNAP) * SNAP, Math.round(point[1] / SNAP) * SNAP];
+
+/** Rectangle from two corners, or circle from its centre and a point of its outline. */
+function shapeFrom(tool: Tool, start: Point2, end: Point2): Point2[] {
+  if (tool === 'circle') return capsule(start, start, distance(start, end));
+  return [start, [end[0], start[1]], end, [start[0], end[1]]];
+}
+
+const round = (value: number) => Math.round(value * 10) / 10;
 
 function cssColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -34,6 +48,8 @@ export function openCutoutDialog(board: Board, onValidate: (cutouts: Cutout[]) =
   let points: Point2[] = [];
   let pointer: Point2 | undefined;
   let pressed = false;
+  /** Anchor of the rectangle or circle being dragged. */
+  let anchor: Point2 | undefined;
   let scale = 1;
   let offset: Point2 = [0, 0];
 
@@ -192,7 +208,21 @@ export function openCutoutDialog(board: Board, onValidate: (cutouts: Cutout[]) =
       ),
     );
 
-    if (points.length) {
+    if (anchor && pointer) {
+      context.beginPath();
+      tracePath(points);
+      context.strokeStyle = colors.accent;
+      context.stroke();
+      const [x, y] = toScreen(pointer);
+      const label =
+        tool === 'circle'
+          ? `Ø ${round(2 * distance(anchor, pointer))} · ${round(anchor[0])}, ${round(anchor[1])}`
+          : `${round(Math.abs(pointer[0] - anchor[0]))} × ${round(Math.abs(pointer[1] - anchor[1]))} · ` +
+            `${round(Math.min(anchor[0], pointer[0]))}, ${round(Math.min(anchor[1], pointer[1]))}`;
+      context.fillStyle = colors.accent;
+      context.textAlign = 'left';
+      context.fillText(label, x + 12, y - 10);
+    } else if (points.length) {
       context.beginPath();
       tracePath(tool === 'polygon' && pointer ? [...points, pointer] : points, false);
       context.strokeStyle = colors.accent;
@@ -247,11 +277,14 @@ export function openCutoutDialog(board: Board, onValidate: (cutouts: Cutout[]) =
 
   canvas.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
-    const point = toBoard(event);
+    const point = tool === 'free' ? toBoard(event) : snap(toBoard(event), event.altKey);
     pressed = true;
     canvas.setPointerCapture(event.pointerId);
     if (tool === 'free') points = [point];
-    else if (tool === 'polygon') {
+    else if (SHAPE_TOOLS.includes(tool)) {
+      anchor = point;
+      points = [];
+    } else if (tool === 'polygon') {
       if (points.length > 2 && screenDistance(point, points[0]) < CLOSE_DISTANCE) closeShape();
       else points.push(point);
     } else if (tool === 'eraser') {
@@ -266,8 +299,10 @@ export function openCutoutDialog(board: Board, onValidate: (cutouts: Cutout[]) =
     draw();
   });
   canvas.addEventListener('pointermove', (event) => {
-    const point = toBoard(event);
-    if (pressed && tool === 'free') {
+    const point = tool === 'free' ? toBoard(event) : snap(toBoard(event), event.altKey);
+    if (anchor) {
+      points = shapeFrom(tool, anchor, point);
+    } else if (pressed && tool === 'free') {
       if (screenDistance(point, points.at(-1)!) >= MIN_STEP) points.push(point);
     } else if (pressed && tool === 'eraser' && pointer) {
       erase(pointer, point);
@@ -276,8 +311,9 @@ export function openCutoutDialog(board: Board, onValidate: (cutouts: Cutout[]) =
     draw();
   });
   canvas.addEventListener('pointerup', () => {
-    if (pressed && tool === 'free') closeShape();
+    if (pressed && (tool === 'free' || anchor)) closeShape();
     pressed = false;
+    anchor = undefined;
   });
   canvas.addEventListener('pointerleave', () => {
     pointer = undefined;

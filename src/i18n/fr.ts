@@ -235,6 +235,7 @@ export const fr: Translations = {
       orbit: 'Tourner autour',
       pan: 'Se déplacer',
       tools: 'Choisir un outil',
+      snap: 'Dessiner sans la grille de 5 mm',
       closeShape: 'Fermer la forme géométrique',
       removePoint: 'Retirer le dernier point',
       dropShape: 'Abandonner la forme, ou fermer la fenêtre',
@@ -258,7 +259,15 @@ export const fr: Translations = {
       },
       polygon: {
         name: 'Crayon géométrique',
-        help: 'Clique pour placer chaque angle. Reclique sur le premier point ou appuie sur Entrée pour fermer la forme. Retour arrière retire le dernier point, Échap abandonne la forme.',
+        help: 'Clique pour placer chaque angle (calé sur 5 mm, Alt pour libérer). Reclique sur le premier point ou appuie sur Entrée pour fermer la forme. Retour arrière retire le dernier point, Échap abandonne la forme.',
+      },
+      rectangle: {
+        name: 'Rectangle',
+        help: "Glisse d'un coin au coin opposé. La taille et la position depuis le coin haut gauche s'affichent en mm, calées sur 5 mm (Alt pour libérer).",
+      },
+      circle: {
+        name: 'Cercle',
+        help: "Glisse du centre vers l'extérieur. Le diamètre et la position du centre s'affichent en mm, calés sur 5 mm (Alt pour libérer).",
       },
       eraser: {
         name: 'Gomme',

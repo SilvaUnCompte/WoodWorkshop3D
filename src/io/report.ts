@@ -1,8 +1,11 @@
+import type { jsPDF } from 'jspdf';
 import { t } from '../i18n';
 import { fastenerLabel, materialName, templateLabel, templateName } from '../i18n/labels';
-import { computeEstimates } from '../model/estimates';
+import { computeEstimates, type CutItem } from '../model/estimates';
 import { detectJoints } from '../model/joints';
 import type { Store } from '../model/Store';
+import { StepRenderer } from '../scene/StepRenderer';
+import { buildManual } from '../ui/manualSteps';
 import { downloadBlob } from '../utils/download';
 import { formatArea, formatPrice } from '../utils/format';
 
@@ -13,7 +16,26 @@ const PAGE = { width: 210, height: 297, margin: 15 };
 const DRAWING_MAX = 60;
 const LINE = 5;
 
-/** Downloads the Estimates tab as a PDF (jsPDF is loaded on demand). */
+/** Manual pictures: 3:2 like the build manual. */
+const IMAGE = { width: 120, height: 80, pixels: [900, 600] as const };
+
+/** Board outline and its cutouts, top left corner at (x, top). */
+function drawBoard(
+  pdf: jsPDF,
+  x: number,
+  top: number,
+  item: Pick<CutItem, 'length' | 'width' | 'cutouts'>,
+  scale: number,
+) {
+  pdf.rect(x, top, Math.max(1, item.length * scale), Math.max(1, item.width * scale));
+  for (const ring of item.cutouts.flat()) {
+    const points = ring.map(([u, v]) => [x + u * scale, top + v * scale]);
+    const segments = points.slice(1).map(([px, py], i) => [px - points[i][0], py - points[i][1]]);
+    pdf.lines(segments, points[0][0], points[0][1], [1, 1], 'S', true);
+  }
+}
+
+/** Downloads the Estimates tab and the build manual as a PDF (jsPDF is loaded on demand). */
 export async function exportReport(store: Store): Promise<void> {
   const { jsPDF } = await import('jspdf');
   const project = store.state;
@@ -35,7 +57,8 @@ export async function exportReport(store: Store): Promise<void> {
   };
   const paragraph = (text: string, size = 10) => {
     pdf.setFontSize(size);
-    const lines = pdf.splitTextToSize(text, right - PAGE.margin) as string[];
+    // The standard PDF fonts lack the narrow spaces Intl puts in numbers.
+    const lines = pdf.splitTextToSize(text.replace(/[\u202f\u00a0]/g, ' '), right - PAGE.margin) as string[];
     ensure(lines.length * LINE);
     pdf.text(lines, PAGE.margin, y);
     y += lines.length * (size * 0.45);
@@ -80,12 +103,7 @@ export async function exportReport(store: Store): Promise<void> {
     for (const item of group.items) {
       const height = Math.max(1, item.width * scale);
       ensure(Math.max(height, LINE) + 3);
-      pdf.rect(PAGE.margin, y - 3, Math.max(1, item.length * scale), height);
-      for (const ring of item.cutouts.flat()) {
-        const points = ring.map(([u, v]) => [PAGE.margin + u * scale, y - 3 + v * scale]);
-        const segments = points.slice(1).map(([px, py], i) => [px - points[i][0], py - points[i][1]]);
-        pdf.lines(segments, points[0][0], points[0][1], [1, 1], 'S', true);
-      }
+      drawBoard(pdf, PAGE.margin, y - 3, item, scale);
       const x = PAGE.margin + DRAWING_MAX + 6;
       pdf.text(`${item.length} × ${item.width}${item.adjusted ? ' *' : ''}`, x, y);
       pdf.text(`× ${item.names.length}`, x + 35, y);
@@ -105,6 +123,45 @@ export async function exportReport(store: Store): Promise<void> {
     pdf.text(fastenerLabel(fastener), PAGE.margin, y);
     pdf.text(`× ${quantity}`, PAGE.margin + 70, y);
     y += LINE;
+  }
+
+  pdf.addPage();
+  y = PAGE.margin;
+  pdf
+    .setFont('helvetica', 'bold')
+    .setFontSize(16)
+    .text(t('manual.title'), PAGE.margin, y + 2);
+  y += LINE;
+  const renderer = new StepRenderer(project, ...IMAGE.pixels);
+  try {
+    buildManual(project).forEach((step, i) => {
+      heading(`${i + 1}. ${step.title}`);
+      if (step.view) {
+        ensure(IMAGE.height + 3);
+        const image = renderer.render(step.view === 'all' ? undefined : step.view);
+        pdf.addImage(image, 'PNG', PAGE.margin, y, IMAGE.width, IMAGE.height);
+        y += IMAGE.height + 3;
+      }
+      for (const drawing of step.drawings ?? []) {
+        const height = Math.max(1, drawing.width * scale);
+        ensure(height + LINE);
+        drawBoard(pdf, PAGE.margin, y - 3, drawing, scale);
+        pdf.text(`${drawing.label} · ${drawing.length} × ${drawing.width}`, PAGE.margin + DRAWING_MAX + 6, y);
+        y += Math.max(height, LINE) + 3;
+      }
+      for (const block of step.blocks) {
+        if (block.heading) {
+          ensure(LINE);
+          pdf.setFont('helvetica', 'bold').text(block.heading, PAGE.margin, y);
+          pdf.setFont('helvetica', 'normal');
+          y += LINE;
+        }
+        for (const line of block.lines) paragraph(`• ${line}`);
+        y += 2;
+      }
+    });
+  } finally {
+    renderer.dispose();
   }
   downloadBlob(pdf.output('blob'), `${BASE_NAME}-report.pdf`);
 }

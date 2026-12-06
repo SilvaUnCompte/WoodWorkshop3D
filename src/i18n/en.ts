@@ -226,6 +226,7 @@ export const en = {
       orbit: 'Orbit around',
       pan: 'Pan',
       tools: 'Pick a tool',
+      snap: 'Draw without the 5 mm grid',
       closeShape: 'Close the geometric shape',
       removePoint: 'Remove the last point',
       dropShape: 'Drop the shape, or close the window',
@@ -249,7 +250,15 @@ export const en = {
       },
       polygon: {
         name: 'Geometric pencil',
-        help: 'Click to place each corner. Click the first point again or press Enter to close the shape. Backspace removes the last point, Escape drops the shape.',
+        help: 'Click to place each corner (snapped to 5 mm, Alt for free). Click the first point again or press Enter to close the shape. Backspace removes the last point, Escape drops the shape.',
+      },
+      rectangle: {
+        name: 'Rectangle',
+        help: 'Drag from one corner to the opposite one. Size and position from the top left corner are shown in mm, snapped to 5 mm (hold Alt for free).',
+      },
+      circle: {
+        name: 'Circle',
+        help: 'Drag from the centre outwards. The diameter and the centre position are shown in mm, snapped to 5 mm (hold Alt for free).',
       },
       eraser: {
         name: 'Eraser',

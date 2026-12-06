@@ -1279,6 +1279,13 @@ svg .cutout {
   stroke-linecap: round;
 }
 
+.cutout-tip .ill-text {
+  fill: var(--accent);
+  stroke: none;
+  font: 12px var(--mono);
+  text-anchor: middle;
+}
+
 .cutout-tip .ill-brush {
   stroke: var(--danger);
 }

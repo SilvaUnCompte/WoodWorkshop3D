@@ -26,7 +26,8 @@ const SECTIONS: { title: 'keyboard' | 'mouse' | 'cutout'; rows: [id: string, key
   {
     title: 'cutout',
     rows: [
-      ['tools', '1 – 4'],
+      ['tools', '1 – 6'],
+      ['snap', 'Alt'],
       ['closeShape', 'Enter'],
       ['removePoint', 'Backspace'],
       ['dropShape', 'Esc'],
