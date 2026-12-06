@@ -214,11 +214,13 @@ export function openCutoutDialog(board: Board, onValidate: (cutouts: Cutout[]) =
       context.strokeStyle = colors.accent;
       context.stroke();
       const [x, y] = toScreen(pointer);
+      // Position as seen on screen: from the top left corner.
+      const [a, b] = [anchor, pointer].map(([u, v]): Point2 => [u, flipV(v)]);
       const label =
         tool === 'circle'
-          ? `Ø ${round(2 * distance(anchor, pointer))} · ${round(anchor[0])}, ${round(anchor[1])}`
-          : `${round(Math.abs(pointer[0] - anchor[0]))} × ${round(Math.abs(pointer[1] - anchor[1]))} · ` +
-            `${round(Math.min(anchor[0], pointer[0]))}, ${round(Math.min(anchor[1], pointer[1]))}`;
+          ? `Ø ${round(2 * distance(a, b))} · ${round(a[0])}, ${round(a[1])}`
+          : `${round(Math.abs(b[0] - a[0]))} × ${round(Math.abs(b[1] - a[1]))} · ` +
+            `${round(Math.min(a[0], b[0]))}, ${round(Math.min(a[1], b[1]))}`;
       context.fillStyle = colors.accent;
       context.textAlign = 'left';
       context.fillText(label, x + 12, y - 10);

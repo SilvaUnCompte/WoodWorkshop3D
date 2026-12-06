@@ -137,10 +137,10 @@ export async function exportReport(store: Store): Promise<void> {
     buildManual(project).forEach((step, i) => {
       heading(`${i + 1}. ${step.title}`);
       if (step.view) {
-        ensure(IMAGE.height + 3);
+        ensure(IMAGE.height + LINE + 2);
         const image = renderer.render(step.view === 'all' ? undefined : step.view);
         pdf.addImage(image, 'PNG', PAGE.margin, y, IMAGE.width, IMAGE.height);
-        y += IMAGE.height + 3;
+        y += IMAGE.height + LINE + 2;
       }
       for (const drawing of step.drawings ?? []) {
         const height = Math.max(1, drawing.width * scale);
