@@ -25,6 +25,31 @@ export function standardTemplates(): BoardTemplate[] {
   );
 }
 
+export const DEFAULT_KERF = 3;
+/** Sizes sold in DIY stores: large sheets, or planks for solid wood. */
+const DEFAULT_SHEETS: Record<string, { length: number; width: number }> = {
+  solidPine: { length: 2400, width: 200 },
+  solidOak: { length: 2000, width: 200 },
+  plywood: { length: 2500, width: 1220 },
+  mdf: { length: 2440, width: 1220 },
+  melamine: { length: 2800, width: 2070 },
+  osb: { length: 2500, width: 1250 },
+};
+const OTHER_SHEET = DEFAULT_SHEETS.plywood;
+const GRAINED_MATERIALS = ['solidPine', 'solidOak'];
+
+export const sheetSize = (template: BoardTemplate) =>
+  template.sheet ?? DEFAULT_SHEETS[template.material] ?? OTHER_SHEET;
+
+export const hasGrain = (template: BoardTemplate) =>
+  template.grain ?? GRAINED_MATERIALS.includes(template.material);
+
 export function createProject(): Project {
-  return { schemaVersion: SCHEMA_VERSION, templates: standardTemplates(), boards: [], joints: [] };
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    templates: standardTemplates(),
+    boards: [],
+    joints: [],
+    kerf: DEFAULT_KERF,
+  };
 }

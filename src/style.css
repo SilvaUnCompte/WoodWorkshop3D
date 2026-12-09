@@ -11,6 +11,7 @@
   --accent-dim: rgba(79, 195, 247, 0.14);
   --danger: #ef6b6b;
   --warn: #e3b341;
+  --grain: #a08868;
   --mono: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
   --grid:
     linear-gradient(var(--line) 1px, transparent 1px),
@@ -1366,4 +1367,95 @@ svg .cutout {
 
 .help-body dd {
   margin: 0;
+}
+
+/* ---------- Cutting plan ---------- */
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.kerf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sheet-input {
+  width: 72px;
+}
+
+.plan-group {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.plan-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.plan-grain {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  cursor: pointer;
+}
+
+.plan-summary {
+  margin-left: auto;
+  font-family: var(--mono);
+  color: var(--accent);
+}
+
+.plan-warning {
+  margin: 0 0 8px;
+  color: var(--warn);
+}
+
+.plan-sheets {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plan-sheets svg {
+  display: block;
+}
+
+.plan-sheets .sheet {
+  fill: var(--bg);
+  stroke: var(--line-strong);
+  stroke-dasharray: 4 3;
+}
+
+.plan-sheets .piece {
+  fill: var(--accent-dim);
+  stroke: var(--accent);
+}
+
+.piece-label {
+  fill: var(--text);
+  font: 10px var(--mono);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+svg .grain {
+  stroke: var(--grain);
+  stroke-opacity: 0.35;
+  stroke-width: 0.7;
+  fill: none;
 }

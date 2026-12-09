@@ -15,6 +15,8 @@ export interface CutItem {
   adjusted: boolean;
   /** In the cut orientation: u along `length`, v along `width`. */
   cutouts: Cutout[];
+  /** The board length is the cut width: the grain runs across. */
+  turned: boolean;
 }
 
 export interface CutGroup {
@@ -44,15 +46,18 @@ export function computeEstimates(project: Project, joints: Joint[]): Estimates {
   for (const board of project.boards) {
     const template = findTemplate(project, board.templateId)!;
     const thickness = boardThickness(project, board);
-    const { length, width, adjusted, cutouts } = sizes.get(board.id)!;
+    const { length, width, adjusted, cutouts, turned } = sizes.get(board.id)!;
     const group = groups.get(template.id) ?? { template, items: [], area: 0 };
     groups.set(template.id, group);
     const same = group.items.find(
       (i) =>
-        i.length === length && i.width === width && JSON.stringify(i.cutouts) === JSON.stringify(cutouts),
+        i.length === length &&
+        i.width === width &&
+        i.turned === turned &&
+        JSON.stringify(i.cutouts) === JSON.stringify(cutouts),
     );
     if (same) same.names.push(board.name);
-    else group.items.push({ length, width, thickness, names: [board.name], adjusted, cutouts });
+    else group.items.push({ length, width, thickness, names: [board.name], adjusted, cutouts, turned });
     group.area += (length * width) / MM2_PER_M2;
     paint += 2 * (length * width + length * thickness + width * thickness);
     // Cutouts remove wood from both faces and add the inner edges.
@@ -94,6 +99,8 @@ export interface CutSize {
   adjusted: boolean;
   /** Turned like the cut size (u along `length`). */
   cutouts: Cutout[];
+  /** The board length is the cut width. */
+  turned: boolean;
 }
 
 /** Size to cut each board to, by board id: the 3D size plus the part hidden in groove slides. */
@@ -113,7 +120,7 @@ export function cutSizes(project: Project, joints: Joint[]): Map<string, CutSize
         ? board.cutouts.map((cutout) => cutout.map((ring) => ring.map(([u, v]): Point2 => [v, u])))
         : board.cutouts;
       const [length, width] = turned ? sides.reverse() : sides;
-      return [board.id, { length, width, adjusted: added.length + added.width > 0, cutouts }];
+      return [board.id, { length, width, adjusted: added.length + added.width > 0, cutouts, turned }];
     }),
   );
 }

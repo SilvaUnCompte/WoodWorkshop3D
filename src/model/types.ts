@@ -19,6 +19,10 @@ export interface BoardTemplate {
   builtin: boolean;
   /** Price per m² of sheet, in the user's currency. */
   price?: number;
+  /** Size of the sheets or planks sold (mm), for the cutting plan. Default from the material. */
+  sheet?: { length: number; width: number };
+  /** Visible grain along the board length: no rotation when cutting. Default from the material. */
+  grain?: boolean;
 }
 
 /** 2D point in board coordinates: `u` along the length, `v` along the width, from the min corner. */
@@ -65,4 +69,6 @@ export interface Project {
   templates: BoardTemplate[];
   boards: Board[];
   joints: JointSetting[];
+  /** Saw blade width (mm) lost between two pieces. */
+  kerf: number;
 }

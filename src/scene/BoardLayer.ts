@@ -1,6 +1,6 @@
 import {
   BoxGeometry,
-  type BufferGeometry,
+  BufferGeometry,
   Color,
   EdgesGeometry,
   Group,
@@ -8,6 +8,7 @@ import {
   LineSegments,
   Matrix4,
   ExtrudeGeometry,
+  Float32BufferAttribute,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
@@ -17,8 +18,9 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import { solidRegions } from '../model/cutouts';
-import { boardBox, boardThickness, boxCenter, widthAxis, type Box } from '../model/boards';
+import { solidRegions, solidSpans } from '../model/cutouts';
+import { hasGrain } from '../model/defaults';
+import { boardBox, boardThickness, boxCenter, findTemplate, widthAxis, type Box } from '../model/boards';
 import type { FlatPlacement } from '../model/flatLayout';
 import type { Board, Project } from '../model/types';
 import { HOVER_MIX, SCENE_COLORS, SELECTED_MIX } from '../theme';
@@ -34,6 +36,7 @@ const EDGE_THRESHOLD_DEGREES = 20;
 const boardColor = new Color(SCENE_COLORS.board);
 const edgeColor = new Color(SCENE_COLORS.boardEdge);
 const accent = new Color(SCENE_COLORS.accent);
+const grainMaterial = new LineBasicMaterial({ color: SCENE_COLORS.grain, transparent: true, opacity: 0.5 });
 
 interface Pose {
   position: Vector3;
@@ -61,6 +64,29 @@ function assembledPose(project: Project, board: Board): Pose & { flipped: boolea
     quaternion: new Quaternion().setFromRotationMatrix(basis),
     flipped,
   };
+}
+
+/** Distance (mm) between two grain lines drawn on solid wood. */
+const GRAIN_SPACING = 12;
+/** Lift (mm) of the grain lines above the face. */
+const GRAIN_LIFT = 0.3;
+
+/** Thin lines along the length on both large faces, in the mesh frame. */
+function grainLines(board: Board, thickness: number, flipped: boolean): LineSegments {
+  const positions: number[] = [];
+  const lines = Math.max(1, Math.floor(board.width / GRAIN_SPACING));
+  for (let i = 1; i < lines; i++) {
+    // Slight irregular spacing reads more like wood.
+    const v = ((i + 0.3 * Math.sin(i * 2.3)) * board.width) / lines;
+    const z = (flipped ? board.width - v : v) - board.width / 2;
+    for (const [from, to] of solidSpans(board, v)) {
+      for (const y of [thickness / 2 + GRAIN_LIFT, -thickness / 2 - GRAIN_LIFT]) {
+        positions.push(from - board.length / 2, y, z, to - board.length / 2, y, z);
+      }
+    }
+  }
+  const geometry = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(positions, 3));
+  return new LineSegments(geometry, grainMaterial);
 }
 
 /** Box, or the board outline extruded with its cutouts, centred like the box. */
@@ -118,6 +144,10 @@ export class BoardLayer {
       );
       const group = new Group();
       group.add(mesh, edges);
+      const template = findTemplate(project, board.templateId);
+      if (template && hasGrain(template)) {
+        group.add(grainLines(board, boardThickness(project, board), assembled.flipped));
+      }
       const center = flatById.get(board.id)!.center;
       const view: BoardView = {
         group,

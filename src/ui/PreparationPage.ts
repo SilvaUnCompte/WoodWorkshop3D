@@ -4,6 +4,7 @@ import { boardsUsing } from '../model/boards';
 import type { Store } from '../model/Store';
 import type { BoardTemplate } from '../model/types';
 import { el } from '../utils/dom';
+import { inlineInput } from './form';
 import { toast } from './toast';
 
 const MATERIALS_LIST_ID = 'materials';
@@ -77,21 +78,6 @@ function standardGroups(store: Store): HTMLElement[] {
       ),
     ),
   );
-}
-
-/** Inline input that commits on change; empty or invalid values are reverted. */
-function inlineInput(
-  value: string | number,
-  onCommit: (value: string) => void,
-  props: Partial<Pick<HTMLInputElement, 'type' | 'min' | 'step' | 'className' | 'placeholder'>> = {},
-): HTMLInputElement {
-  const input = el('input', { value: String(value), ...props });
-  input.addEventListener('change', () => {
-    const trimmed = input.value.trim();
-    if (trimmed && input.checkValidity()) onCommit(trimmed);
-    else input.value = String(value);
-  });
-  return input;
 }
 
 function customRow(store: Store, template: BoardTemplate): HTMLElement {

@@ -1,6 +1,7 @@
 import type { jsPDF } from 'jspdf';
 import { t } from '../i18n';
 import { fastenerLabel, materialName, templateLabel, templateName } from '../i18n/labels';
+import { cuttingPlans } from '../model/cutting';
 import { computeEstimates, type CutItem } from '../model/estimates';
 import { detectJoints } from '../model/joints';
 import type { Store } from '../model/Store';
@@ -39,7 +40,8 @@ function drawBoard(
 export async function exportReport(store: Store): Promise<void> {
   const { jsPDF } = await import('jspdf');
   const project = store.state;
-  const estimates = computeEstimates(project, detectJoints(project));
+  const joints = detectJoints(project);
+  const estimates = computeEstimates(project, joints);
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
   const right = PAGE.width - PAGE.margin;
   let y = PAGE.margin;
@@ -115,6 +117,38 @@ export async function exportReport(store: Store): Promise<void> {
   }
   if (estimates.cutList.some((g) => g.items.some((i) => i.adjusted)))
     paragraph(`* ${t('estimates.adjusted')}`, 8);
+
+  const plans = cuttingPlans(project, joints);
+  if (plans.length) {
+    heading(t('plan.title'));
+    paragraph(`${t('plan.kerf')}: ${project.kerf} mm`);
+    const sheetScale = (right - PAGE.margin) / Math.max(...plans.map((p) => p.sheet.length));
+    for (const plan of plans) {
+      const summary = t('plan.summary', { count: plan.sheets.length, usage: Math.round(plan.usage * 100) });
+      ensure(LINE * 2);
+      y += 2;
+      pdf.setFont('helvetica', 'bold').text(templateLabel(plan.template), PAGE.margin, y);
+      pdf.setFont('helvetica', 'normal');
+      pdf.text(`${plan.sheet.length} × ${plan.sheet.width} mm · ${summary}`, PAGE.margin + 45, y);
+      y += LINE;
+      if (plan.oversized.length) paragraph(t('plan.oversized', { names: plan.oversized.join(', ') }), 8);
+      for (const pieces of plan.sheets) {
+        const height = plan.sheet.width * sheetScale;
+        ensure(height + 3);
+        pdf.setLineDashPattern([1, 1], 0).rect(PAGE.margin, y, plan.sheet.length * sheetScale, height);
+        pdf.setLineDashPattern([], 0).setFontSize(6);
+        for (const piece of pieces) {
+          const [x, top] = [PAGE.margin + piece.x * sheetScale, y + piece.y * sheetScale];
+          const [w, h] = [piece.length * sheetScale, piece.width * sheetScale];
+          pdf.rect(x, top, w, h);
+          if (Math.min(w, h) > 3)
+            pdf.text(piece.name, x + w / 2, top + h / 2, { align: 'center', baseline: 'middle' });
+        }
+        pdf.setFontSize(10);
+        y += height + 3;
+      }
+    }
+  }
 
   heading(t('estimates.fasteners'));
   if (!estimates.fasteners.length) paragraph(t('estimates.noFastener'));

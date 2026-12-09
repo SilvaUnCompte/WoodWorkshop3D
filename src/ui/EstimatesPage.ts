@@ -1,11 +1,14 @@
 import { t } from '../i18n';
 import { fastenerLabel, templateLabel } from '../i18n/labels';
+import { cuttingPlans, type CuttingPlan } from '../model/cutting';
+import { hasGrain } from '../model/defaults';
 import { computeEstimates, type CutGroup, type Estimates } from '../model/estimates';
 import { detectJoints } from '../model/joints';
 import type { Store } from '../model/Store';
 import type { Cutout } from '../model/types';
 import { el } from '../utils/dom';
 import { formatArea, formatPrice } from '../utils/format';
+import { cuttingPlanSection, grainPattern } from './CuttingPlanView';
 
 /** Width (px) of the longest board in the cut list drawings. */
 const DRAWING_MAX_PX = 160;
@@ -37,6 +40,7 @@ export function boardDrawing(
   width: number,
   scale: number,
   cutouts: Cutout[] = [],
+  grain?: 'length' | 'width',
 ): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const w = Math.max(2, length * scale);
@@ -47,6 +51,7 @@ export function boardDrawing(
   const rect = document.createElementNS(ns, 'rect');
   Object.entries({ x: 1, y: 1, width: w, height: h }).forEach(([k, v]) => rect.setAttribute(k, String(v)));
   svg.append(rect);
+  if (grain) svg.append(grainPattern(1, 1, w, h, grain === 'width'));
   for (const cutout of cutouts) {
     const path = document.createElementNS(ns, 'path');
     const d = cutout.map(
@@ -76,7 +81,17 @@ function cutGroup(group: CutGroup, scale: number): HTMLElement {
       el(
         'div',
         { className: 'cut-item' },
-        el('div', { className: 'cut-drawing' }, boardDrawing(item.length, item.width, scale, item.cutouts)),
+        el(
+          'div',
+          { className: 'cut-drawing' },
+          boardDrawing(
+            item.length,
+            item.width,
+            scale,
+            item.cutouts,
+            hasGrain(group.template) ? (item.turned ? 'width' : 'length') : undefined,
+          ),
+        ),
         el('span', {
           className: 'cut-size',
           textContent: `${item.length} × ${item.width}${item.adjusted ? ' *' : ''}`,
@@ -89,7 +104,9 @@ function cutGroup(group: CutGroup, scale: number): HTMLElement {
   );
 }
 
-function render(estimates: Estimates, boardCount: number): (Node | string)[] {
+function render(store: Store, estimates: Estimates, plans: CuttingPlan[]): (Node | string)[] {
+  const boardCount = store.state.boards.length;
+  const sheetCount = plans.reduce((sum, p) => sum + p.sheets.length, 0);
   const longest = Math.max(1, ...estimates.cutList.flatMap((g) => g.items.map((i) => i.length)));
   const scale = DRAWING_MAX_PX / longest;
   const fastenerTotal = estimates.fasteners.reduce((sum, [, n]) => sum + n, 0);
@@ -102,6 +119,7 @@ function render(estimates: Estimates, boardCount: number): (Node | string)[] {
       tile(t('estimates.boardArea'), formatArea(estimates.boardArea), t('estimates.boardAreaHelp')),
       tile(t('estimates.paintArea'), formatArea(estimates.paintArea), t('estimates.paintAreaHelp')),
       tile(t('estimates.fasteners'), String(fastenerTotal)),
+      tile(t('plan.sheets'), String(sheetCount), t('plan.sheetsHelp')),
       estimates.cost === undefined
         ? null
         : tile(t('estimates.cost'), formatPrice(estimates.cost), t('estimates.costHelp')),
@@ -111,6 +129,7 @@ function render(estimates: Estimates, boardCount: number): (Node | string)[] {
       ? el('div', { className: 'cut-list' }, ...estimates.cutList.map((g) => cutGroup(g, scale)))
       : el('p', { className: 'muted', textContent: t('estimates.noBoard') }),
     adjusted ? el('p', { className: 'muted footnote', textContent: `* ${t('estimates.adjusted')}` }) : '',
+    ...(plans.length ? cuttingPlanSection(store, plans) : []),
     el('h2', { textContent: t('estimates.fasteners') }),
     estimates.fasteners.length
       ? el(
@@ -134,8 +153,9 @@ export function createEstimatesPage(store: Store, actions: EstimatesActions): HT
   const content = el('div');
   const update = () => {
     const project = store.state;
+    const joints = detectJoints(project);
     content.replaceChildren(
-      ...render(computeEstimates(project, detectJoints(project)), project.boards.length),
+      ...render(store, computeEstimates(project, joints), cuttingPlans(project, joints)),
     );
   };
   store.onChange(update);

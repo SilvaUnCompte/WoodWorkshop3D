@@ -87,3 +87,18 @@ export function selectField(
 export function readonlyField(label: string, text: string): HTMLElement {
   return field(label, el('span', { className: 'field-value', textContent: text }));
 }
+
+/** Inline input that commits on change; empty or invalid values are reverted. */
+export function inlineInput(
+  value: string | number,
+  onCommit: (value: string) => void,
+  props: Partial<Pick<HTMLInputElement, 'type' | 'min' | 'step' | 'className' | 'placeholder'>> = {},
+): HTMLInputElement {
+  const input = el('input', { value: String(value), ...props });
+  input.addEventListener('change', () => {
+    const trimmed = input.value.trim();
+    if (trimmed && input.checkValidity()) onCommit(trimmed);
+    else input.value = String(value);
+  });
+  return input;
+}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_KERF } from './defaults';
 import { FIXED_KINDS, REMOVABLE_KINDS, type Project } from './types';
 
 const positive = z.number().positive();
@@ -12,6 +13,8 @@ const templateSchema = z.object({
   enabled: z.boolean(),
   builtin: z.boolean(),
   price: z.number().nonnegative().optional(),
+  sheet: z.object({ length: positive, width: positive }).optional(),
+  grain: z.boolean().optional(),
 });
 
 const boardSchema = z
@@ -43,6 +46,7 @@ export const projectSchema = z
         }),
       )
       .default([]),
+    kerf: z.number().nonnegative().default(DEFAULT_KERF),
   })
   .refine(
     (project) => project.boards.every((b) => project.templates.some((t) => t.id === b.templateId)),

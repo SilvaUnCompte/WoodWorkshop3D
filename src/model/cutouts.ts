@@ -117,3 +117,13 @@ export function capsule(a: Point2, b: Point2, radius: number): Ring {
     });
   return [...arc(a, angle + Math.PI / 2), ...arc(b, angle - Math.PI / 2)];
 }
+
+/** Parts [from, to] of the line at `v`, along the length, that are still wood. */
+export function solidSpans(board: Board, v: number): [number, number][] {
+  if (!board.cutouts.length) return [[0, board.length]];
+  const band = rectangle(0, v - EDGE_BAND / 2, board.length, v + EDGE_BAND / 2);
+  return polygonClipping.intersection(band, solidRegions(board)).map(([outer]) => {
+    const us = outer.map(([u]) => u);
+    return [Math.min(...us), Math.max(...us)];
+  });
+}
