@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { templateLabel } from '../i18n/labels';
-import type { CuttingPlan, PlacedPiece } from '../model/cutting';
+import type { CuttingPlan } from '../model/cutting';
 import { hasGrain } from '../model/defaults';
 import type { Store } from '../model/Store';
 import type { BoardTemplate } from '../model/types';
@@ -37,13 +37,13 @@ export function grainPattern(
   return svgElement('path', { d, class: 'grain' });
 }
 
-function sheetDrawing(plan: CuttingPlan, pieces: PlacedPiece[], scale: number): SVGSVGElement {
+function sheetDrawing(plan: CuttingPlan, sheet: CuttingPlan['sheets'][number], scale: number): SVGSVGElement {
   const { length, width } = plan.sheet;
   const svg = svgElement('svg', { width: length * scale + 2, height: width * scale + 2 });
   svg.append(
     svgElement('rect', { x: 1, y: 1, width: length * scale, height: width * scale, class: 'sheet' }),
   );
-  for (const piece of pieces) {
+  for (const piece of sheet.pieces) {
     const [x, y, w, h] = [
       1 + piece.x * scale,
       1 + piece.y * scale,
@@ -62,6 +62,10 @@ function sheetDrawing(plan: CuttingPlan, pieces: PlacedPiece[], scale: number): 
     }
     svg.append(group);
   }
+  const cuts = sheet.cuts.map(
+    ({ x1, y1, x2, y2 }) => `M${1 + x1 * scale},${1 + y1 * scale}L${1 + x2 * scale},${1 + y2 * scale}`,
+  );
+  svg.append(svgElement('path', { d: cuts.join(''), class: 'cut-line' }));
   return svg;
 }
 
@@ -101,6 +105,7 @@ function planGroup(store: Store, plan: CuttingPlan, scale: number): HTMLElement 
         textContent: t('plan.summary', {
           count: plan.sheets.length,
           usage: Math.round(plan.usage * 100),
+          cuts: plan.sheets.reduce((sum, sheet) => sum + sheet.cuts.length, 0),
         }),
       }),
     ),
@@ -110,11 +115,7 @@ function planGroup(store: Store, plan: CuttingPlan, scale: number): HTMLElement 
           textContent: t('plan.oversized', { names: plan.oversized.join(', ') }),
         })
       : null,
-    el(
-      'div',
-      { className: 'plan-sheets' },
-      ...plan.sheets.map((pieces) => sheetDrawing(plan, pieces, scale)),
-    ),
+    el('div', { className: 'plan-sheets' }, ...plan.sheets.map((sheet) => sheetDrawing(plan, sheet, scale))),
   );
 }
 

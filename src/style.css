@@ -1445,6 +1445,13 @@ svg .cutout {
   stroke: var(--accent);
 }
 
+.plan-sheets .cut-line {
+  stroke: var(--danger);
+  stroke-width: 1;
+  stroke-opacity: 0.8;
+  fill: none;
+}
+
 .piece-label {
   fill: var(--text);
   font: 10px var(--mono);

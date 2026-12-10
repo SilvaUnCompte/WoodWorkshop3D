@@ -124,7 +124,11 @@ export async function exportReport(store: Store): Promise<void> {
     paragraph(`${t('plan.kerf')}: ${project.kerf} mm`);
     const sheetScale = (right - PAGE.margin) / Math.max(...plans.map((p) => p.sheet.length));
     for (const plan of plans) {
-      const summary = t('plan.summary', { count: plan.sheets.length, usage: Math.round(plan.usage * 100) });
+      const summary = t('plan.summary', {
+        count: plan.sheets.length,
+        usage: Math.round(plan.usage * 100),
+        cuts: plan.sheets.reduce((sum, sheet) => sum + sheet.cuts.length, 0),
+      });
       ensure(LINE * 2);
       y += 2;
       pdf.setFont('helvetica', 'bold').text(templateLabel(plan.template), PAGE.margin, y);
@@ -132,7 +136,7 @@ export async function exportReport(store: Store): Promise<void> {
       pdf.text(`${plan.sheet.length} × ${plan.sheet.width} mm · ${summary}`, PAGE.margin + 45, y);
       y += LINE;
       if (plan.oversized.length) paragraph(t('plan.oversized', { names: plan.oversized.join(', ') }), 8);
-      for (const pieces of plan.sheets) {
+      for (const { pieces, cuts } of plan.sheets) {
         const height = plan.sheet.width * sheetScale;
         ensure(height + 3);
         pdf.setLineDashPattern([1, 1], 0).rect(PAGE.margin, y, plan.sheet.length * sheetScale, height);
@@ -144,7 +148,16 @@ export async function exportReport(store: Store): Promise<void> {
           if (Math.min(w, h) > 3)
             pdf.text(piece.name, x + w / 2, top + h / 2, { align: 'center', baseline: 'middle' });
         }
-        pdf.setFontSize(10);
+        pdf.setDrawColor(220, 60, 60).setLineWidth(0.15);
+        for (const cut of cuts) {
+          pdf.line(
+            PAGE.margin + cut.x1 * sheetScale,
+            y + cut.y1 * sheetScale,
+            PAGE.margin + cut.x2 * sheetScale,
+            y + cut.y2 * sheetScale,
+          );
+        }
+        pdf.setDrawColor(0).setLineWidth(0.2).setFontSize(10);
         y += height + 3;
       }
     }
