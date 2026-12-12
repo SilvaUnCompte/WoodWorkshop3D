@@ -9,8 +9,8 @@ const FOV = 40;
 const DEG = THREE.MathUtils.DEG2RAD;
 /** Mouse wheel zoom speed multiplier (camera-controls default feels sluggish). */
 const WHEEL_ZOOM_SPEED = 2;
-/** Touchpad pinch sends ctrl+wheel events with tiny deltas. */
-const PINCH_ZOOM_FACTOR = 7.5;
+/** Touchpad pinch (ctrl+wheel): many small events, scaled down to feel like the mouse wheel. */
+const PINCH_ZOOM_FACTOR = 0.8;
 const FIT_PADDING = 0.15;
 
 export type ViewPreset = 'iso' | 'front' | 'side' | 'top';
