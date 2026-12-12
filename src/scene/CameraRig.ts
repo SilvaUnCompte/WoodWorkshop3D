@@ -10,7 +10,7 @@ const DEG = THREE.MathUtils.DEG2RAD;
 /** Mouse wheel zoom speed multiplier (camera-controls default feels sluggish). */
 const WHEEL_ZOOM_SPEED = 2;
 /** Touchpad pinch sends ctrl+wheel events with tiny deltas. */
-const PINCH_ZOOM_SPEED = 15;
+const PINCH_ZOOM_FACTOR = 7.5;
 const FIT_PADDING = 0.15;
 
 export type ViewPreset = 'iso' | 'front' | 'side' | 'top';
@@ -30,10 +30,27 @@ export class CameraRig {
   private viewportHeight = 1;
 
   constructor(domElement: HTMLElement) {
-    domElement.addEventListener('wheel', (event) => {
-      this.controls.dollySpeed = event.ctrlKey ? PINCH_ZOOM_SPEED : WHEEL_ZOOM_SPEED;
-    });
+    // camera-controls turns ctrl+wheel (touchpad pinch) into a FOV zoom: replay it as a plain wheel
+    // so the camera moves instead. Capture runs before the controls' own listener.
+    domElement.addEventListener(
+      'wheel',
+      (event) => {
+        if (!event.ctrlKey) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        domElement.dispatchEvent(
+          new WheelEvent('wheel', {
+            deltaY: event.deltaY * PINCH_ZOOM_FACTOR,
+            clientX: event.clientX,
+            clientY: event.clientY,
+            cancelable: true,
+          }),
+        );
+      },
+      { capture: true, passive: false },
+    );
     this.controls = new CameraControls(this.camera, domElement);
+    this.controls.dollySpeed = WHEEL_ZOOM_SPEED;
     this.controls.mouseButtons = {
       left: ACTION.ROTATE,
       middle: ACTION.TRUCK,

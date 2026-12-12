@@ -216,6 +216,7 @@ export const en = {
       layFlat: 'Lay the boards flat',
       rotate: 'Turn / tip over the selected board',
       duplicate: 'Duplicate the selected board',
+      copyPaste: 'Copy the selected board, paste a copy',
       delete: 'Delete the selected board',
       deselect: 'Deselect',
       help: 'This help',

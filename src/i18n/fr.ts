@@ -225,6 +225,7 @@ export const fr: Translations = {
       layFlat: 'Mettre les planches à plat',
       rotate: 'Pivoter / basculer la planche sélectionnée',
       duplicate: 'Dupliquer la planche sélectionnée',
+      copyPaste: 'Copier la planche sélectionnée, en coller une copie',
       delete: 'Supprimer la planche sélectionnée',
       deselect: 'Désélectionner',
       help: 'Cette aide',

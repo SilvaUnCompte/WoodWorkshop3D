@@ -9,7 +9,7 @@ import {
 } from '../model/boards';
 import type { EditorState } from '../model/EditorState';
 import type { Store } from '../model/Store';
-import type { Axis, Vec3 } from '../model/types';
+import type { Axis, Board, Vec3 } from '../model/types';
 
 /** Gap left between a new board and the existing ones when nothing is selected. */
 const NEW_BOARD_GAP = 100;
@@ -18,6 +18,7 @@ const NEW_BOARD_GAP = 100;
 export class BoardCommands {
   private readonly store: Store;
   private readonly editor: EditorState;
+  private clipboard?: Board;
 
   constructor(store: Store, editor: EditorState) {
     this.store = store;
@@ -52,13 +53,28 @@ export class BoardCommands {
   /** Copies the selected board, stacked against it (face to face). */
   duplicate(): void {
     const source = this.selected;
-    if (!source) return;
+    if (source) this.addCopy(source);
+  }
+
+  copy(): void {
+    const source = this.selected;
+    if (source) this.clipboard = structuredClone(source);
+  }
+
+  /** Adds a copy of the copied board; pasting again stacks the next copy on this one. */
+  paste(): void {
+    if (this.clipboard) this.clipboard = structuredClone(this.addCopy(this.clipboard));
+  }
+
+  /** New board like `source`, stacked on it along its thickness. */
+  private addCopy(source: Board): Board {
     const copy = structuredClone(source);
     copy.id = crypto.randomUUID();
     copy.name = nextBoardName(this.store.state);
     copy.origin[source.thicknessAxis] += boardThickness(this.store.state, source);
     this.store.update((project) => project.boards.push(copy));
     this.editor.select(copy.id);
+    return copy;
   }
 
   remove(): void {

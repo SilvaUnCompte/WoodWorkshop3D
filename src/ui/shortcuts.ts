@@ -48,6 +48,10 @@ export function registerShortcuts(
       editor.toggleFlat();
     } else if (editing && ctrl && key === 'd') {
       commands.duplicate();
+    } else if (editing && ctrl && key === 'c') {
+      commands.copy();
+    } else if (editing && ctrl && key === 'v') {
+      commands.paste();
     } else if (editing && !ctrl && key === 'r') {
       commands.rotate(event.shiftKey ? 'x' : 'y');
     } else if (editing && (key === 'delete' || key === 'backspace')) {
