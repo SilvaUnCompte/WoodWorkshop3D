@@ -68,7 +68,7 @@ export const en = {
   joints: {
     reverse: 'Fasten the other way',
     title: 'Joints · {{count}}',
-    hint: 'Detected from boards in contact. Fasteners go through the first board into the second. Click a joint to focus on it.',
+    hint: 'Detected from boards in contact. Fasteners go through the first board into the second. Click a joint, here or near it on the model, to focus on it.',
     none: 'No boards touching each other yet.',
     automatic: 'Automatic: {{count}}',
     reset: 'Back to the automatic count ({{count}})',

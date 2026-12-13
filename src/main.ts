@@ -10,6 +10,7 @@ import { enableAutosave, loadSavedProject, saveProject } from './model/persisten
 import { Store } from './model/Store';
 import type { ViewPreset } from './scene/CameraRig';
 import { Interaction } from './scene/Interaction';
+import { JointPicking } from './scene/JointPicking';
 import { SceneManager } from './scene/SceneManager';
 import { createEditorPanel } from './ui/EditorPanel';
 import { createControlsHint, createEditorToolbar } from './ui/EditorToolbar';
@@ -40,6 +41,7 @@ const scene = new SceneManager(viewport, {
   },
 });
 new Interaction(viewport, scene, store, editor);
+new JointPicking(scene, editor);
 
 const view = {
   setPreset: (preset: ViewPreset) => scene.setPreset(preset),

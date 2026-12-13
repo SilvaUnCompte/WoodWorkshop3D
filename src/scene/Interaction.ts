@@ -12,7 +12,7 @@ const MAGNET_PX = 10;
 /** Pointer travel (px) below which a press on empty space counts as a click. */
 /** Distance (mm) under which a hit point lies on an outer face of the board. */
 const FACE_TOLERANCE = 0.5;
-const CLICK_TOLERANCE_PX = 4;
+export const CLICK_TOLERANCE_PX = 4;
 /** Below this vertical component of the view direction, a horizontal drag plane is too grazing to use. */
 const GRAZING_SLOPE = 0.35;
 

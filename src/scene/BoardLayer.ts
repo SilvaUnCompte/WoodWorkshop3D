@@ -28,7 +28,7 @@ import { axisVector, clearGroup } from './three-utils';
 
 const BOARD_OPACITY = 0.85;
 const PATCH_OPACITY = 0.45;
-const STRONG_PATCH_OPACITY = 0.9;
+const CONTACT_OPACITY = 0.35;
 /** Thickness (mm) of a highlighted face patch, so it shows above the face. */
 const PATCH_THICKNESS = 1;
 /** Curved cutout outlines are many small segments: only draw the sharp corners. */
@@ -37,6 +37,9 @@ const boardColor = new Color(SCENE_COLORS.board);
 const edgeColor = new Color(SCENE_COLORS.boardEdge);
 const accent = new Color(SCENE_COLORS.accent);
 const grainMaterial = new LineBasicMaterial({ color: SCENE_COLORS.grain, transparent: true, opacity: 0.5 });
+
+/** face: extrudable face under the pointer; contact: every joint; selectedContact: solid, on top. */
+export type PatchStyle = 'face' | 'contact' | 'selectedContact';
 
 interface Pose {
   position: Vector3;
@@ -112,7 +115,29 @@ export class BoardLayer {
   readonly root = new Group();
   private readonly patches = new Group();
   private readonly patchGeometry = new BoxGeometry(1, 1, 1);
-  private readonly patchMaterial = new MeshBasicMaterial({ transparent: true, depthWrite: false });
+  private readonly patchMaterials: Record<PatchStyle, MeshBasicMaterial> = {
+    face: new MeshBasicMaterial({
+      color: SCENE_COLORS.accent,
+      transparent: true,
+      opacity: PATCH_OPACITY,
+      depthWrite: false,
+    }),
+    // Contacts lie between two boards: drawn through them, or they would never show.
+    contact: new MeshBasicMaterial({
+      color: SCENE_COLORS.contact,
+      transparent: true,
+      opacity: CONTACT_OPACITY,
+      depthTest: false,
+      depthWrite: false,
+    }),
+    // Transparent pass with a higher render order: drawn after the see-through boards, over them.
+    selectedContact: new MeshBasicMaterial({
+      color: SCENE_COLORS.contact,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  };
   private views = new Map<string, BoardView>();
   private progress = 0;
 
@@ -176,12 +201,16 @@ export class BoardLayer {
   }
 
   /** Tints rectangles lying on board faces (extrudable face under the pointer, joint contacts). */
-  showPatches(patches: Box[], strong = false): void {
+  showPatches(patches: Box[], style: PatchStyle = 'face'): void {
     this.patches.clear();
-    this.patchMaterial.color.set(strong ? SCENE_COLORS.contact : SCENE_COLORS.accent);
-    this.patchMaterial.opacity = strong ? STRONG_PATCH_OPACITY : PATCH_OPACITY;
+    this.addPatches(patches, style);
+  }
+
+  addPatches(patches: Box[], style: PatchStyle): void {
     for (const patch of patches) {
-      const mesh = new Mesh(this.patchGeometry, this.patchMaterial);
+      const mesh = new Mesh(this.patchGeometry, this.patchMaterials[style]);
+      // Contacts draw over the boards, the selected one last.
+      mesh.renderOrder = { face: 0, contact: 1, selectedContact: 2 }[style];
       const center = boxCenter(patch);
       mesh.position.set(center.x, center.y, center.z);
       // Flat patches get a small thickness so they show on both sides of the face.

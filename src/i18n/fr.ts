@@ -75,7 +75,7 @@ export const fr: Translations = {
   joints: {
     reverse: "Fixer dans l'autre sens",
     title: 'Jointures · {{count}}',
-    hint: 'Détectées à partir des planches en contact. Les fixations traversent la première planche vers la seconde. Clique sur une jointure pour centrer la vue dessus.',
+    hint: "Détectées à partir des planches en contact. Les fixations traversent la première planche vers la seconde. Clique sur une jointure, ici ou près d'elle sur le modèle, pour centrer la vue dessus.",
     none: "Aucune planche n'en touche une autre pour l'instant.",
     automatic: 'Automatique : {{count}}',
     reset: 'Revenir au nombre automatique ({{count}})',

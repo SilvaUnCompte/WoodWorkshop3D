@@ -31,6 +31,8 @@ const GRID_MINOR = 10;
 const GRID_MAJOR = 100;
 const FLAT_ANIMATION_SECONDS = 0.6;
 const EMPTY_SCENE_SIZE = 1000;
+/** A click this close (px) to a joint contact selects the joint. */
+const JOINT_PICK_PX = 40;
 /** Context (mm) kept around a joint the camera focuses on. */
 const JOINT_FOCUS_MARGIN = 100;
 
@@ -111,9 +113,19 @@ export class SceneManager {
     if (!this.editor || !this.project) return;
     const { tab, flat, hoveredId, hoveredFace, selectedId, hoveredJoint, selectedJoint } = this.editor;
     if (tab === 'joints') {
-      const joint = this.joints.find((j) => j.key === (hoveredJoint ?? selectedJoint));
-      this.boards.highlight(undefined, joint ? [joint.through.id, joint.into.id] : []);
-      this.boards.showPatches(joint ? [joint.contact] : [], true);
+      const focused = this.joints.filter((j) => j.key === hoveredJoint || j.key === selectedJoint);
+      this.boards.highlight(
+        undefined,
+        focused.flatMap((j) => [j.through.id, j.into.id]),
+      );
+      this.boards.showPatches(
+        this.joints.filter((j) => !focused.includes(j)).map((j) => j.contact),
+        'contact',
+      );
+      this.boards.addPatches(
+        focused.map((j) => j.contact),
+        'selectedContact',
+      );
     } else {
       const board = hoveredFace && findBoard(this.project, hoveredFace.boardId);
       this.boards.highlight(hoveredId, selectedId ? [selectedId] : []);
@@ -184,6 +196,25 @@ export class SceneManager {
       -((clientY - rect.top) / rect.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(ndc, this.rig.camera);
+  }
+
+  /** Joint closest to the board point under the pointer, within a few pixels. */
+  pickJoint(clientX: number, clientY: number): string | undefined {
+    const hit = this.pickBoard(clientX, clientY);
+    if (!hit) return undefined;
+    const boardId = hit.object.userData.boardId as string;
+    const threshold = JOINT_PICK_PX * this.rig.worldPerPixel(hit.point);
+    let best: { key: string; distance: number } | undefined;
+    for (const joint of this.joints) {
+      if (joint.through.id !== boardId && joint.into.id !== boardId) continue;
+      const { min, max } = joint.contact;
+      const distance = new Box3(
+        new Vector3(min.x, min.y, min.z),
+        new Vector3(max.x, max.y, max.z),
+      ).distanceToPoint(hit.point);
+      if (distance <= threshold && (!best || distance < best.distance)) best = { key: joint.key, distance };
+    }
+    return best?.key;
   }
 
   /** Closest board under the pointer. */

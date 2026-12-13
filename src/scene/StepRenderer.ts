@@ -49,7 +49,7 @@ export class StepRenderer {
   render(view?: StepView): string {
     this.boards.setVisible(view?.visible);
     this.boards.highlight(undefined, view?.highlighted ?? []);
-    this.boards.showPatches(view?.contacts ?? [], true);
+    this.boards.showPatches(view?.contacts ?? [], 'selectedContact');
     this.renderer.render(this.scene, this.camera);
     return this.renderer.domElement.toDataURL('image/png');
   }

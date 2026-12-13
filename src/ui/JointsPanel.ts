@@ -128,6 +128,7 @@ export function createJointsPanel(store: Store, editor: EditorState): HTMLElemen
     const joints = detectJoints(store.state);
     title.textContent = t('joints.title', { count: joints.length });
     body.replaceChildren(...joints.map((joint) => jointRow(store, editor, joint)));
+    body.querySelector('tr.selected')?.scrollIntoView({ block: 'nearest' });
     table.hidden = !joints.length;
     empty.hidden = !!joints.length;
   };
