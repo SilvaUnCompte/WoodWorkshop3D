@@ -1479,6 +1479,10 @@ svg .cutout {
   fill: none;
 }
 
+.piece-label.piece-size {
+  fill: var(--accent);
+}
+
 .piece-label {
   fill: var(--text);
   font: 10px var(--mono);

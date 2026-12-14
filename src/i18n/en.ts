@@ -235,7 +235,7 @@ export const en = {
   },
   plan: {
     title: 'Cutting plan',
-    hint: 'Boards placed on the sheets or planks sold, to know how many to buy. Every cut is a straight cut from edge to edge, as with a circular or panel saw (red lines). Many layouts are tried and the one using the fewest sheets, then leaving the largest offcut, is kept. Grained wood keeps its length along the sheet. Hover a piece to see its name and size.',
+    hint: 'How the boards fit on the sheets or planks to buy. Red lines: saw cuts.',
     kerf: 'Saw kerf',
     kerfTitle: 'Width lost to the saw blade between two pieces',
     sheet: 'Sheet',

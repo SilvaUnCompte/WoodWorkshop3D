@@ -146,7 +146,10 @@ export async function exportReport(store: Store): Promise<void> {
           const [w, h] = [piece.length * sheetScale, piece.width * sheetScale];
           pdf.rect(x, top, w, h);
           if (Math.min(w, h) > 3)
-            pdf.text(piece.name, x + w / 2, top + h / 2, { align: 'center', baseline: 'middle' });
+            pdf.text([piece.name, `${piece.length} × ${piece.width}`], x + w / 2, top + h / 2 - 1, {
+              align: 'center',
+              baseline: 'middle',
+            });
         }
         pdf.setDrawColor(220, 60, 60).setLineWidth(0.15);
         for (const cut of cuts) {

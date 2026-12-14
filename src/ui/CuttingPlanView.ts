@@ -12,6 +12,10 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const SHEET_MAX_PX = 640;
 /** Pieces narrower than this (px) get no name. */
 const MIN_LABEL_PX = 14;
+/** Pieces at least this tall (px) show their size under their name. */
+const TWO_LINES_PX = 28;
+/** Approximate width (px) of a label character. */
+const CHAR_PX = 6.2;
 
 function svgElement<K extends keyof SVGElementTagNameMap>(
   tag: K,
@@ -62,9 +66,19 @@ function sheetDrawing(plan: CuttingPlan, sheet: CuttingPlan['sheets'][number], s
     group.append(title, svgElement('rect', { x, y, width: w, height: h, class: 'piece' }));
     if (plan.grain) group.append(grainPattern(x, y, w, h, !piece.grainAlong));
     if (Math.min(w, h) >= MIN_LABEL_PX) {
-      const label = svgElement('text', { x: x + w / 2, y: y + h / 2, class: 'piece-label' });
-      label.textContent = piece.name;
-      group.append(label);
+      const size = `${piece.length} × ${piece.width}`;
+      const line = (text: string, dy: number, className = 'piece-label') => {
+        const label = svgElement('text', { x: x + w / 2, y: y + h / 2 + dy, class: className });
+        label.textContent = text;
+        group.append(label);
+      };
+      if (h >= TWO_LINES_PX) {
+        line(piece.name, -6);
+        line(size, 7, 'piece-label piece-size');
+      } else {
+        const inline = `${piece.name} · ${size}`;
+        line(inline.length * CHAR_PX < w ? inline : piece.name, 0);
+      }
     }
     svg.append(group);
   }

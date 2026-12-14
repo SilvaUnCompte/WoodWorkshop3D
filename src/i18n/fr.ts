@@ -244,7 +244,7 @@ export const fr: Translations = {
   },
   plan: {
     title: 'Plan de découpe',
-    hint: 'Planches placées sur les panneaux ou planches du commerce, pour savoir combien en acheter. Chaque coupe est une coupe droite de bord à bord, comme à la scie circulaire ou à panneaux (traits rouges). De nombreuses dispositions sont essayées : on garde celle qui utilise le moins de panneaux, puis qui laisse la plus grande chute. Le bois avec fil garde sa longueur dans le sens du panneau. Survole une pièce pour voir son nom et sa taille.',
+    hint: 'Comment les planches se placent sur les panneaux ou planches à acheter. Traits rouges : coupes à la scie.',
     kerf: 'Trait de scie',
     kerfTitle: 'Largeur perdue par la lame entre deux pièces',
     sheet: 'Panneau',
