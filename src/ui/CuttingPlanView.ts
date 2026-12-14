@@ -9,7 +9,7 @@ import { inlineInput } from './form';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Width (px) of the longest sheet drawing. */
-const SHEET_MAX_PX = 520;
+const SHEET_MAX_PX = 640;
 /** Pieces narrower than this (px) get no name. */
 const MIN_LABEL_PX = 14;
 
@@ -39,7 +39,13 @@ export function grainPattern(
 
 function sheetDrawing(plan: CuttingPlan, sheet: CuttingPlan['sheets'][number], scale: number): SVGSVGElement {
   const { length, width } = plan.sheet;
-  const svg = svgElement('svg', { width: length * scale + 2, height: width * scale + 2 });
+  // Shrinks with the column; sheets keep their relative sizes.
+  const svg = svgElement('svg', {
+    viewBox: `0 0 ${length * scale + 2} ${width * scale + 2}`,
+    width: `${(length * scale * 100) / SHEET_MAX_PX}%`,
+  });
+  // Never drawn larger than its natural size, so the labels keep their size.
+  svg.style.maxWidth = `${length * scale + 2}px`;
   svg.append(
     svgElement('rect', { x: 1, y: 1, width: length * scale, height: width * scale, class: 'sheet' }),
   );

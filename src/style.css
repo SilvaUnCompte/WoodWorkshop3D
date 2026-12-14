@@ -853,6 +853,32 @@ li.selected .item-header {
   justify-content: space-between;
 }
 
+.page.estimates > * {
+  max-width: 1800px;
+}
+
+/* Cut list and fasteners on the left, cutting plan on the right when there is room. */
+.estimates-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 32px;
+  align-items: start;
+}
+
+@media (min-width: 1300px) {
+  .estimates-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.tile.link {
+  cursor: pointer;
+}
+
+.tile.link:hover {
+  border-color: var(--accent);
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -1432,6 +1458,7 @@ svg .cutout {
 
 .plan-sheets svg {
   display: block;
+  height: auto;
 }
 
 .plan-sheets .sheet {

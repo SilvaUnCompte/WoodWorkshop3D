@@ -18,10 +18,10 @@ interface EstimatesActions {
   openManual(): void;
 }
 
-function tile(label: string, value: string, tooltip?: string): HTMLElement {
+function tile(label: string, value: string, tooltip?: string, onClick?: () => void): HTMLElement {
   return el(
     'div',
-    { className: 'tile' },
+    { className: onClick ? 'tile link' : 'tile', onclick: onClick ?? null },
     el(
       'span',
       { className: 'tile-label' },
@@ -107,6 +107,7 @@ function cutGroup(group: CutGroup, scale: number): HTMLElement {
 function render(store: Store, estimates: Estimates, plans: CuttingPlan[]): (Node | string)[] {
   const boardCount = store.state.boards.length;
   const sheetCount = plans.reduce((sum, p) => sum + p.sheets.length, 0);
+  const planSection = plans.length ? cuttingPlanSection(store, plans) : [];
   const longest = Math.max(1, ...estimates.cutList.flatMap((g) => g.items.map((i) => i.length)));
   const scale = DRAWING_MAX_PX / longest;
   const fastenerTotal = estimates.fasteners.reduce((sum, [, n]) => sum + n, 0);
@@ -119,32 +120,42 @@ function render(store: Store, estimates: Estimates, plans: CuttingPlan[]): (Node
       tile(t('estimates.boardArea'), formatArea(estimates.boardArea), t('estimates.boardAreaHelp')),
       tile(t('estimates.paintArea'), formatArea(estimates.paintArea), t('estimates.paintAreaHelp')),
       tile(t('estimates.fasteners'), String(fastenerTotal)),
-      tile(t('plan.sheets'), String(sheetCount), t('plan.sheetsHelp')),
+      tile(t('plan.sheets'), String(sheetCount), t('plan.sheetsHelp'), () =>
+        planSection[0]?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      ),
       estimates.cost === undefined
         ? null
         : tile(t('estimates.cost'), formatPrice(estimates.cost), t('estimates.costHelp')),
     ),
-    el('h2', { textContent: t('estimates.cutList') }),
-    estimates.cutList.length
-      ? el('div', { className: 'cut-list' }, ...estimates.cutList.map((g) => cutGroup(g, scale)))
-      : el('p', { className: 'muted', textContent: t('estimates.noBoard') }),
-    adjusted ? el('p', { className: 'muted footnote', textContent: `* ${t('estimates.adjusted')}` }) : '',
-    ...(plans.length ? cuttingPlanSection(store, plans) : []),
-    el('h2', { textContent: t('estimates.fasteners') }),
-    estimates.fasteners.length
-      ? el(
-          'ul',
-          { className: 'fastener-list' },
-          ...estimates.fasteners.map(([fastener, quantity]) =>
-            el(
-              'li',
-              {},
-              el('span', { textContent: fastenerLabel(fastener) }),
-              el('span', { className: 'cut-qty', textContent: `× ${quantity}` }),
-            ),
-          ),
-        )
-      : el('p', { className: 'muted', textContent: t('estimates.noFastener') }),
+    el(
+      'div',
+      { className: 'estimates-columns' },
+      el(
+        'div',
+        {},
+        el('h2', { textContent: t('estimates.cutList') }),
+        estimates.cutList.length
+          ? el('div', { className: 'cut-list' }, ...estimates.cutList.map((g) => cutGroup(g, scale)))
+          : el('p', { className: 'muted', textContent: t('estimates.noBoard') }),
+        adjusted ? el('p', { className: 'muted footnote', textContent: `* ${t('estimates.adjusted')}` }) : '',
+        el('h2', { textContent: t('estimates.fasteners') }),
+        estimates.fasteners.length
+          ? el(
+              'ul',
+              { className: 'fastener-list' },
+              ...estimates.fasteners.map(([fastener, quantity]) =>
+                el(
+                  'li',
+                  {},
+                  el('span', { textContent: fastenerLabel(fastener) }),
+                  el('span', { className: 'cut-qty', textContent: `× ${quantity}` }),
+                ),
+              ),
+            )
+          : el('p', { className: 'muted', textContent: t('estimates.noFastener') }),
+      ),
+      el('div', {}, ...planSection),
+    ),
   ];
 }
 
