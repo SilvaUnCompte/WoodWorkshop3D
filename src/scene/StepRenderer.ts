@@ -13,6 +13,8 @@ const AZIMUTH = 35 * DEG;
 const POLAR = 60 * DEG;
 const MARGIN = 1.1;
 
+const JPEG_QUALITY = 0.85;
+
 export interface StepView {
   visible: ReadonlySet<string>;
   highlighted: string[];
@@ -46,12 +48,13 @@ export class StepRenderer {
     this.camera.lookAt(sphere.center);
   }
 
-  render(view?: StepView): string {
+  /** JPEG keeps the PDF small; PNG stays sharp on screen. */
+  render(view?: StepView, format: 'png' | 'jpeg' = 'png'): string {
     this.boards.setVisible(view?.visible);
     this.boards.highlight(undefined, view?.highlighted ?? []);
     this.boards.showPatches(view?.contacts ?? [], 'selectedContact');
     this.renderer.render(this.scene, this.camera);
-    return this.renderer.domElement.toDataURL('image/png');
+    return this.renderer.domElement.toDataURL(`image/${format}`, JPEG_QUALITY);
   }
 
   dispose(): void {

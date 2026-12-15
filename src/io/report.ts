@@ -188,8 +188,8 @@ export async function exportReport(store: Store): Promise<void> {
       heading(`${i + 1}. ${step.title}`);
       if (step.view) {
         ensure(IMAGE.height + LINE + 2);
-        const image = renderer.render(step.view === 'all' ? undefined : step.view);
-        pdf.addImage(image, 'PNG', PAGE.margin, y, IMAGE.width, IMAGE.height);
+        const image = renderer.render(step.view === 'all' ? undefined : step.view, 'jpeg');
+        pdf.addImage(image, 'JPEG', PAGE.margin, y, IMAGE.width, IMAGE.height);
         y += IMAGE.height + LINE + 2;
       }
       for (const drawing of step.drawings ?? []) {
