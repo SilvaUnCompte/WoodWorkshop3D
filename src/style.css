@@ -331,6 +331,7 @@ input[type='checkbox'] {
 .template-row .thickness {
   font-family: var(--mono);
   flex: 1;
+  white-space: nowrap;
 }
 
 .template-row label {
