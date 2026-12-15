@@ -198,7 +198,11 @@ export const fr: Translations = {
       loose: 'Place {{board}} : elle ne touche aucune autre planche.',
       count: '{{count}} × {{name}}',
       predrill: 'Pré-perce les vis pour que les chants ne fendent pas.',
+      positions:
+        'Sur {{board}} : trace une ligne à {{line}} mm du bord {{lineEdge}}, fixations à {{positions}} mm du bord {{alongEdge}}.',
+      runnerLine: "Sur {{board}} : coulisse le long d'une ligne à {{line}} mm du bord {{lineEdge}}.",
     },
+    edges: { x: 'gauche', y: 'bas', z: 'avant' },
     finish: {
       title: 'Finitions',
       sand: 'Ponce toutes les faces visibles et casse les arêtes.',

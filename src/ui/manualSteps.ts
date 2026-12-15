@@ -3,7 +3,7 @@ import { fastenerLabel, templateLabel } from '../i18n/labels';
 import { findTemplate } from '../model/boards';
 import { computeEstimates, cutSizes } from '../model/estimates';
 import { detectJoints, type Joint } from '../model/joints';
-import { assemblyOrder, MOUNTED_LAST } from '../model/manual';
+import { assemblyOrder, fastenerLayout, MOUNTED_LAST } from '../model/manual';
 import type { Cutout, FastenerKind, Project } from '../model/types';
 import type { StepView } from '../scene/StepRenderer';
 import { formatArea } from '../utils/format';
@@ -69,6 +69,21 @@ function assemblyLine(joint: Joint): string {
   return t('manual.assembly.fixed', names);
 }
 
+/** Where to mark the fasteners, measured from the left, bottom or front edge of the board. */
+function layoutLine(project: Project, joint: Joint): string[] {
+  const layout = fastenerLayout(project, joint);
+  if (!layout) return [];
+  const common = {
+    board: layout.board.name,
+    line: layout.line,
+    lineEdge: t(`manual.edges.${layout.lineAxis}`),
+    alongEdge: t(`manual.edges.${layout.along}`),
+  };
+  return layout.positions.length
+    ? [t('manual.assembly.positions', { ...common, positions: layout.positions.join(', ') })]
+    : [t('manual.assembly.runnerLine', common)];
+}
+
 /** Every step of the build manual: material, cutting, machining, assembly one board at a time, finish. */
 export function buildManual(project: Project): ManualStep[] {
   if (!project.boards.length) return [];
@@ -123,7 +138,7 @@ export function buildManual(project: Project): ManualStep[] {
   const visible = new Set<string>();
   assemblyOrder(project, joints).forEach(({ board, joints: stepJoints }, index) => {
     visible.add(board.id);
-    const lines = stepJoints.map(assemblyLine);
+    const lines = stepJoints.flatMap((joint) => [assemblyLine(joint), ...layoutLine(project, joint)]);
     if (stepJoints.some((j) => j.kind === 'screw')) lines.push(t('manual.assembly.predrill'));
     const first = index === 0;
     steps.push({

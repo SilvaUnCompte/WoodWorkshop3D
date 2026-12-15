@@ -189,7 +189,11 @@ export const en = {
       loose: 'Place {{board}}: it touches no other board.',
       count: '{{count}} × {{name}}',
       predrill: 'Pre-drill the screw holes so the edges do not split.',
+      positions:
+        'On {{board}}: draw a line {{line}} mm from the {{lineEdge}} edge, fasteners at {{positions}} mm from the {{alongEdge}} edge.',
+      runnerLine: 'On {{board}}: runner along a line {{line}} mm from the {{lineEdge}} edge.',
     },
+    edges: { x: 'left', y: 'bottom', z: 'front' },
     finish: {
       title: 'Finish',
       sand: 'Sand every visible face and soften the edges.',
