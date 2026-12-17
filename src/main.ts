@@ -3,9 +3,9 @@ import { setLanguage } from './i18n';
 import { BoardCommands } from './editing/commands';
 import { exportJson, importJson } from './io/projectFiles';
 import { exportCutListCsv, exportReport } from './io/report';
-import { findBoard, resizeBoard } from './model/boards';
 import { createProject } from './model/defaults';
 import { EditorState, type Tab } from './model/EditorState';
+import { nodeExists, scopedProject } from './model/groups';
 import { enableAutosave, loadSavedProject, saveProject } from './model/persistence';
 import { Store } from './model/Store';
 import type { ViewPreset } from './scene/CameraRig';
@@ -28,6 +28,8 @@ const store = new Store(loadSavedProject() ?? createProject());
 const editor = new EditorState();
 enableAutosave(store);
 const commands = new BoardCommands(store, editor);
+/** The boards of the groups picked in the Estimates tab: what the estimates and their exports cover. */
+const estimatedProject = () => scopedProject(store.state, editor.state.estimateScope);
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const viewport = el('div', { className: 'viewport' });
@@ -37,7 +39,7 @@ const scene = new SceneManager(viewport, {
   commit(axis, value) {
     const side = editor.state.labelSides[axis] ?? 1;
     editor.set({ editingAxis: undefined });
-    commands.edit((board) => resizeBoard(board, axis, value, side < 0));
+    commands.resize(axis, value, side < 0);
   },
 });
 new Interaction(viewport, scene, store, editor);
@@ -71,21 +73,22 @@ app.append(
   el(
     'div',
     { className: 'tab-content estimates-tab' },
-    createEstimatesPage(store, {
-      exportCsv: () => exportCutListCsv(store),
-      openManual: () => openManual(store.state),
+    createEstimatesPage(store, editor, {
+      exportCsv: () => exportCutListCsv(estimatedProject()),
+      openManual: () => openManual(estimatedProject()),
     }),
   ),
   createIoBar({
     importJson: () => void importJson(store),
     exportJson: () => exportJson(store),
-    exportReport: () => void exportReport(store),
+    exportReport: () => void exportReport(estimatedProject()),
   }),
 );
 
 store.onChange((project) => {
   // Undo can bring back a project where the selection no longer exists.
-  if (!findBoard(project, editor.state.selectedId)) editor.select(undefined);
+  const existing = editor.selectedIds.filter((id) => nodeExists(project, id));
+  if (existing.length !== editor.selectedIds.length) editor.selectAll(existing);
   scene.setProject(project);
 });
 

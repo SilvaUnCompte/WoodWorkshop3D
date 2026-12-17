@@ -1,14 +1,7 @@
 import { Group } from 'three';
-import {
-  boardBox,
-  boxCenter,
-  dimensionOn,
-  findBoard,
-  findTemplate,
-  MIN_DIMENSION,
-  widthAxis,
-} from '../model/boards';
+import { AXES, boardsBox, boxCenter, findTemplate, MIN_DIMENSION, widthAxis } from '../model/boards';
 import type { EditorFields } from '../model/EditorState';
+import { selectedBoards } from '../model/groups';
 import type { FlatPlacement } from '../model/flatLayout';
 import type { Axis, Project } from '../model/types';
 import { el } from '../utils/dom';
@@ -24,7 +17,10 @@ export interface DimensionActions {
   cancel(): void;
 }
 
-/** Dimension labels: editable length / width of the selected board, or every board when laid flat. */
+/**
+ * Dimension labels: editable length / width of the selected board, or the three sizes of the selected
+ * group, or every board when laid flat.
+ */
 export class DimensionLayer {
   readonly root = new Group();
   private readonly actions: DimensionActions;
@@ -40,16 +36,19 @@ export class DimensionLayer {
   }
 
   private buildSelectionLabels(project: Project, editor: EditorFields): void {
-    const board = findBoard(project, editor.selectedId);
-    if (!board) return;
-    const box = boardBox(project, board);
-    for (const axis of [board.lengthAxis, widthAxis(board)]) {
+    const boards = selectedBoards(project, editor.selectedId);
+    const box = boardsBox(project, boards);
+    if (!box) return;
+    const [single] = boards;
+    // A single board keeps its thickness; a group scales along every axis.
+    const axes =
+      boards.length === 1 && single.id === editor.selectedId ? [single.lengthAxis, widthAxis(single)] : AXES;
+    for (const axis of axes) {
       const side = editor.labelSides[axis] ?? 1;
       const position = boxCenter(box);
       position[axis] = (side > 0 ? box.max[axis] : box.min[axis]) + side * LABEL_OFFSET;
-      const dimension = dimensionOn(board, axis) as 'length' | 'width';
       const label = editableLabel({
-        value: board[dimension],
+        value: box.max[axis] - box.min[axis],
         unit: ' mm',
         active: editor.editingAxis === axis,
         editable: true,

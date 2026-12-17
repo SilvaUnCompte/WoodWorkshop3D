@@ -1,8 +1,9 @@
 import { type Intersection, Plane, Vector3 } from 'three';
-import { AXES, boardBox, dimensionOn, findBoard, resizeBoard, type Box } from '../model/boards';
+import { AXES, boardBox, boardsBox, dimensionOn, findBoard, resizeBoards, type Box } from '../model/boards';
 import type { EditorState, Face } from '../model/EditorState';
+import { selectionBoards, treeOrder, withoutHiddenBoards } from '../model/groups';
 import type { Store } from '../model/Store';
-import type { Axis, Vec3 } from '../model/types';
+import type { Axis, Board, Project } from '../model/types';
 import { snapFace, snapMove } from '../utils/snapping';
 import type { SceneManager } from './SceneManager';
 import { axisVector, dominantAxis } from './three-utils';
@@ -18,26 +19,29 @@ const GRAZING_SLOPE = 0.35;
 
 interface MoveDrag {
   kind: 'move';
-  boardId: string;
   plane: Plane;
-  start: Vector3;
-  startOrigin: Vec3;
 }
 
 interface ExtrudeDrag {
   kind: 'extrude';
   face: Face;
-  start: Vector3;
-  /** Box before the drag: the opposite face stays where it is. */
-  startBox: Box;
 }
 
-type Drag = (MoveDrag | ExtrudeDrag) & { started: boolean };
+/** Drag of the selection: its boards and their box as they were when the drag began. */
+interface DragStart {
+  start: Vector3;
+  startBoards: Board[];
+  startBox: Box;
+  started: boolean;
+}
 
-/** Mouse handling of the editor: hover, selection, moving and extruding boards. */
+type Drag = (MoveDrag | ExtrudeDrag) & DragStart;
+
+/** Mouse handling of the editor: hover, selection, moving and extruding the selected board or group. */
 export class Interaction {
   private drag?: Drag;
   private pressOnEmpty?: { x: number; y: number };
+  private ctrlClicked?: string;
   private readonly scene: SceneManager;
   private readonly store: Store;
   private readonly editor: EditorState;
@@ -65,30 +69,29 @@ export class Interaction {
       return;
     }
     event.stopPropagation();
-    if (boardId !== this.editor.state.selectedId) {
-      this.editor.select(boardId);
+    const startBoards = this.selection();
+    if (!startBoards.some((b) => b.id === boardId)) {
+      this.editor.clickSelect(boardId, event, () => treeOrder(this.store.state));
       return;
     }
-    const face = this.faceOf(hit, boardId);
-    const board = findBoard(this.store.state, boardId)!;
-    if (dimensionOn(board, face.axis) === 'thickness') {
-      this.drag = {
-        kind: 'move',
-        boardId,
-        plane: this.dragPlane(hit.point, event.ctrlKey || event.metaKey),
-        start: hit.point.clone(),
-        startOrigin: { ...board.origin },
-        started: false,
-      };
+    // Ctrl on a selected board: a drag moves vertically, a click takes the board out of the selection.
+    this.ctrlClicked = event.ctrlKey || event.metaKey ? boardId : undefined;
+    const face = this.extrudableFace(hit, boardId);
+    const common = {
+      start: hit.point.clone(),
+      startBoards: structuredClone(startBoards),
+      startBox: boardsBox(this.store.state, startBoards)!,
+      started: false,
+    };
+    if (face) {
+      this.drag = { kind: 'extrude', face, ...common };
+      this.editor.set({ labelSides: { ...this.editor.state.labelSides, [face.axis]: face.sign } });
     } else {
       this.drag = {
-        kind: 'extrude',
-        face,
-        start: hit.point.clone(),
-        startBox: boardBox(this.store.state, board),
-        started: false,
+        kind: 'move',
+        plane: this.dragPlane(hit.point, event.ctrlKey || event.metaKey),
+        ...common,
       };
-      this.editor.set({ labelSides: { ...this.editor.state.labelSides, [face.axis]: face.sign } });
     }
     this.scene.rig.setInteractive(false);
   }
@@ -109,6 +112,9 @@ export class Interaction {
   private onPointerUp(event: PointerEvent): void {
     if (this.drag) {
       if (this.drag.started) this.store.endTransaction();
+      else if (this.ctrlClicked && this.editor.selectedIds.includes(this.ctrlClicked)) {
+        this.editor.toggleSelected(this.ctrlClicked);
+      }
       this.drag = undefined;
       this.scene.rig.setInteractive(true);
     }
@@ -124,18 +130,15 @@ export class Interaction {
     const hoveredId = hit?.object.userData.boardId as string | undefined;
     let hoveredFace: Face | undefined;
     let cursor = hoveredId ? 'pointer' : '';
-    if (hit && hoveredId && hoveredId === this.editor.state.selectedId) {
-      const face = this.faceOf(hit, hoveredId);
-      const board = findBoard(this.store.state, hoveredId)!;
-      const extrudable = dimensionOn(board, face.axis) !== 'thickness';
-      hoveredFace = extrudable ? face : undefined;
-      cursor = extrudable ? 'col-resize' : 'move';
+    if (hit && hoveredId && this.selection().some((b) => b.id === hoveredId)) {
+      hoveredFace = this.extrudableFace(hit, hoveredId);
+      cursor = hoveredFace ? 'col-resize' : 'move';
     }
     this.scene.canvas.style.cursor = cursor;
     this.editor.set({ hoveredId, hoveredFace });
   }
 
-  private move(drag: MoveDrag, event: PointerEvent): void {
+  private move(drag: MoveDrag & DragStart, event: PointerEvent): void {
     this.scene.aim(event.clientX, event.clientY);
     const point = this.scene.raycaster.ray.intersectPlane(drag.plane, new Vector3());
     if (!point) return;
@@ -146,30 +149,49 @@ export class Interaction {
       const axis = dominantAxis(delta);
       for (const other of AXES) if (other !== axis) delta[other] = 0;
     }
+    const shift = { x: Math.round(delta.x), y: Math.round(delta.y), z: Math.round(delta.z) };
+    const moved: Box = {
+      min: {
+        x: drag.startBox.min.x + shift.x,
+        y: drag.startBox.min.y + shift.y,
+        z: drag.startBox.min.z + shift.z,
+      },
+      max: {
+        x: drag.startBox.max.x + shift.x,
+        y: drag.startBox.max.y + shift.y,
+        z: drag.startBox.max.z + shift.z,
+      },
+    };
     const threshold = event.altKey ? 0 : this.magnetThreshold(drag.start);
-    this.store.update((project) => {
-      const board = findBoard(project, drag.boardId);
-      if (!board) return;
-      for (const axis of AXES) board.origin[axis] = Math.round(drag.startOrigin[axis] + delta[axis]);
-      const shift = snapMove(boardBox(project, board), this.otherBoxes(drag.boardId), threshold);
-      for (const axis of AXES) board.origin[axis] += shift[axis];
+    const snap = snapMove(moved, this.otherBoxes(drag.startBoards), threshold);
+    this.updateFromStart(drag, (boards) => {
+      for (const board of boards) for (const axis of AXES) board.origin[axis] += shift[axis] + snap[axis];
     });
   }
 
-  private extrude(drag: ExtrudeDrag, event: PointerEvent): void {
-    const { axis, sign, boardId } = drag.face;
+  private extrude(drag: ExtrudeDrag & DragStart, event: PointerEvent): void {
+    const { axis, sign } = drag.face;
     this.scene.aim(event.clientX, event.clientY);
     const travel = this.travelAlong(drag.start, axis);
     if (travel === undefined) return;
     const startFace = sign > 0 ? drag.startBox.max[axis] : drag.startBox.min[axis];
     let face = Math.round(startFace + travel);
     if (!event.altKey) {
-      face = snapFace(face, drag.startBox, axis, this.otherBoxes(boardId), this.magnetThreshold(drag.start));
+      const others = this.otherBoxes(drag.startBoards);
+      face = snapFace(face, drag.startBox, axis, others, this.magnetThreshold(drag.start));
     }
     const size = sign > 0 ? face - drag.startBox.min[axis] : drag.startBox.max[axis] - face;
+    this.updateFromStart(drag, (boards, project) => resizeBoards(project, boards, axis, size, sign < 0));
+  }
+
+  /** Puts the dragged boards back as they were at the start of the drag, then applies `recipe` to them. */
+  private updateFromStart(drag: DragStart, recipe: (boards: Board[], project: Project) => void): void {
     this.store.update((project) => {
-      const board = findBoard(project, boardId);
-      if (board) resizeBoard(board, axis, size, sign < 0);
+      const boards = drag.startBoards.flatMap((start) => {
+        const board = findBoard(project, start.id);
+        return board ? [Object.assign(board, structuredClone(start))] : [];
+      });
+      recipe(boards, project);
     });
   }
 
@@ -196,23 +218,34 @@ export class Interaction {
     return new Plane().setFromNormalAndCoplanarPoint(normal, point);
   }
 
-  private faceOf(hit: Intersection, boardId: string): Face {
+  /** Boards of the selected board or group. */
+  private selection(): Board[] {
+    return selectionBoards(this.store.state, this.editor.selectedIds);
+  }
+
+  /**
+   * Face of the selection box under the pointer, when it can be stretched: an edge of a board lying on
+   * the outside of the selection. Large faces and the inner walls of cutouts move the selection instead.
+   */
+  private extrudableFace(hit: Intersection, boardId: string): Face | undefined {
     const normal = hit.face!.normal.clone().transformDirection(hit.object.matrixWorld);
     const axis = dominantAxis(normal);
     const sign = normal[axis] > 0 ? 1 : -1;
     const board = findBoard(this.store.state, boardId)!;
-    const box = boardBox(this.store.state, board);
-    // The inner walls of a cutout are not outer faces: grabbing them moves the board.
+    const box = boardsBox(this.store.state, this.selection())!;
     const outer = Math.abs(hit.point[axis] - (sign > 0 ? box.max[axis] : box.min[axis])) < FACE_TOLERANCE;
-    return outer ? { boardId, axis, sign } : { boardId, axis: board.thicknessAxis, sign: 1 };
+    return outer && dimensionOn(board, axis) !== 'thickness' ? { axis, sign } : undefined;
   }
 
   private magnetThreshold(point: Vector3): number {
     return MAGNET_PX * this.scene.rig.worldPerPixel(point);
   }
 
-  private otherBoxes(boardId: string): Box[] {
+  /** Boxes of the visible boards that are not being dragged, for the magnet. */
+  private otherBoxes(dragged: Board[]): Box[] {
     const project = this.store.state;
-    return project.boards.filter((b) => b.id !== boardId).map((b) => boardBox(project, b));
+    return withoutHiddenBoards(project)
+      .boards.filter((b) => !dragged.some((d) => d.id === b.id))
+      .map((b) => boardBox(project, b));
   }
 }

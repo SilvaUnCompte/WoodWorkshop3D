@@ -12,8 +12,9 @@ import {
   WebGLRenderer,
 } from 'three';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import type { EditorFields } from '../model/EditorState';
-import { boardBox, facePatch, findBoard } from '../model/boards';
+import { selectedIdsOf, type EditorFields } from '../model/EditorState';
+import { boardBox, boardsBox, facePatch } from '../model/boards';
+import { selectionBoards, withoutHiddenBoards } from '../model/groups';
 import { flatLayout, type FlatPlacement } from '../model/flatLayout';
 import { detectJoints, type Joint } from '../model/joints';
 import type { Project } from '../model/types';
@@ -97,6 +98,8 @@ export class SceneManager {
   }
 
   setProject(project: Project): void {
+    // The scene only knows the boards shown: hidden groups are left out everywhere.
+    project = withoutHiddenBoards(project);
     this.project = project;
     this.flat = flatLayout(project);
     this.joints = detectJoints(project);
@@ -111,7 +114,7 @@ export class SceneManager {
 
   private applyEditor(): void {
     if (!this.editor || !this.project) return;
-    const { tab, flat, hoveredId, hoveredFace, selectedId, hoveredJoint, selectedJoint } = this.editor;
+    const { tab, flat, hoveredId, hoveredFace, hoveredJoint, selectedJoint } = this.editor;
     if (tab === 'joints') {
       const focused = this.joints.filter((j) => j.key === hoveredJoint || j.key === selectedJoint);
       this.boards.highlight(
@@ -127,10 +130,14 @@ export class SceneManager {
         'selectedContact',
       );
     } else {
-      const board = hoveredFace && findBoard(this.project, hoveredFace.boardId);
-      this.boards.highlight(hoveredId, selectedId ? [selectedId] : []);
+      const selection = selectionBoards(this.project, selectedIdsOf(this.editor));
+      const box = boardsBox(this.project, selection);
+      this.boards.highlight(
+        hoveredId,
+        selection.map((b) => b.id),
+      );
       this.boards.showPatches(
-        !flat && board ? [facePatch(boardBox(this.project, board), hoveredFace.axis, hoveredFace.sign)] : [],
+        !flat && box && hoveredFace ? [facePatch(box, hoveredFace.axis, hoveredFace.sign)] : [],
       );
     }
     this.rebuildLabels();

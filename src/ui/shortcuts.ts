@@ -52,6 +52,9 @@ export function registerShortcuts(
       commands.copy();
     } else if (editing && ctrl && key === 'v') {
       commands.paste();
+    } else if (editing && ctrl && key === 'g') {
+      if (event.shiftKey) commands.ungroup();
+      else commands.group();
     } else if (editing && !ctrl && key === 'r') {
       commands.rotate(event.shiftKey ? 'x' : 'y');
     } else if (editing && (key === 'delete' || key === 'backspace')) {
@@ -59,7 +62,7 @@ export function registerShortcuts(
     } else if (event.key === '?') {
       openHelp();
     } else if (key === 'escape') {
-      editor.set({ selectedId: undefined, selectedJoint: undefined, flat: false });
+      editor.set({ selectedId: undefined, extraSelected: [], selectedJoint: undefined, flat: false });
     } else {
       return;
     }
