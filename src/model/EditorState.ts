@@ -4,9 +4,8 @@ import type { Axis } from './types';
 export const TABS = ['preparation', 'editor', 'joints', 'estimates'] as const;
 export type Tab = (typeof TABS)[number];
 
-/** A board face: the axis of its normal and on which side of the board it is. */
+/** A face of the selection box: the axis of its normal and on which side of the box it is. */
 export interface Face {
-  boardId: string;
   axis: Axis;
   sign: 1 | -1;
 }
@@ -14,8 +13,11 @@ export interface Face {
 export interface EditorFields {
   tab: Tab;
   hoveredId?: string;
+  /** Selected board or group whose settings are shown: the first one picked. */
   selectedId?: string;
-  /** Extrudable face under the pointer, on the selected board. */
+  /** Other boards and groups selected with it (Ctrl / Shift click), edited together. */
+  extraSelected: string[];
+  /** Extrudable face under the pointer, on the selection. */
   hoveredFace?: Face;
   /** Side of the board where each dimension label is shown (the last face dragged on that axis). */
   labelSides: Partial<Record<Axis, 1 | -1>>;
@@ -26,15 +28,20 @@ export interface EditorFields {
   /** Joints hovered / clicked in the Joints tab. */
   hoveredJoint?: string;
   selectedJoint?: string;
+  /** Root groups counted in the Estimates tab (see `scopedProject`), every board when undefined. */
+  estimateScope?: string[];
 }
 
 type EditorEvents = { change: EditorFields };
+
+export const selectedIdsOf = ({ selectedId, extraSelected }: EditorFields): string[] =>
+  selectedId ? [selectedId, ...extraSelected] : [];
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 /** UI state that is not part of the project data (not saved, not undoable). */
 export class EditorState {
-  private fields: EditorFields = { tab: 'preparation', labelSides: {}, flat: false };
+  private fields: EditorFields = { tab: 'preparation', labelSides: {}, flat: false, extraSelected: [] };
   private readonly emitter = mitt<EditorEvents>();
 
   get state(): Readonly<EditorFields> {
@@ -61,10 +68,43 @@ export class EditorState {
   }
 
   toggleFlat(): void {
-    this.set({ flat: !this.fields.flat, selectedId: undefined, hoveredId: undefined });
+    this.set({ flat: !this.fields.flat, selectedId: undefined, extraSelected: [], hoveredId: undefined });
   }
 
-  select(boardId: string | undefined): void {
-    this.set({ selectedId: boardId });
+  /** Every selected board and group, the main one first. */
+  get selectedIds(): string[] {
+    return selectedIdsOf(this.fields);
+  }
+
+  /** Selection on a click: Ctrl adds or removes `id`, Shift takes the range from the main selection. */
+  clickSelect(id: string, event: MouseEvent, order: () => string[]): void {
+    if (event.ctrlKey || event.metaKey) this.toggleSelected(id);
+    else if (event.shiftKey) this.selectRange(id, order());
+    else this.select(id);
+  }
+
+  /** Selects only `id`. */
+  select(id: string | undefined): void {
+    this.set({ selectedId: id, extraSelected: [] });
+  }
+
+  /** Selects several items, the first one being the main one. */
+  selectAll(ids: string[]): void {
+    this.set({ selectedId: ids[0], extraSelected: ids.slice(1) });
+  }
+
+  /** Adds `id` to the selection or takes it out (Ctrl click). */
+  toggleSelected(id: string): void {
+    const ids = this.selectedIds;
+    this.selectAll(ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]);
+  }
+
+  /** Selects everything between the main selection and `id` in `order` (Shift click). */
+  selectRange(id: string, order: string[]): void {
+    const anchor = this.fields.selectedId;
+    const [from, to] = [order.indexOf(anchor ?? id), order.indexOf(id)].sort((a, b) => a - b);
+    if (from < 0) return this.select(id);
+    const range = order.slice(from, to + 1).filter((other) => other !== anchor);
+    this.selectAll(anchor ? [anchor, ...range] : range);
   }
 }

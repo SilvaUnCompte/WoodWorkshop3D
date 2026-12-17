@@ -47,6 +47,19 @@ export interface Board {
   thicknessAxis: Axis;
   lengthAxis: Axis;
   cutouts: Cutout[];
+  /** Group the board belongs to, at the root when omitted. */
+  groupId?: string;
+  /** Not shown in the editor (still counted in the estimates). */
+  hidden?: boolean;
+}
+
+/** Named set of boards and groups, transformed and shown or hidden together. */
+export interface BoardGroup {
+  id: string;
+  name: string;
+  /** Group containing this one, at the root when omitted. */
+  parentId?: string;
+  hidden?: boolean;
 }
 
 export const FIXED_KINDS = ['screw', 'pocket', 'dowel', 'biscuit', 'glue'] as const;
@@ -68,6 +81,7 @@ export interface Project {
   schemaVersion: number;
   templates: BoardTemplate[];
   boards: Board[];
+  groups: BoardGroup[];
   joints: JointSetting[];
   /** Saw blade width (mm) lost between two pieces. */
   kerf: number;

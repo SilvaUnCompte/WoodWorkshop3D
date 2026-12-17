@@ -28,6 +28,8 @@ const boardSchema = z
     thicknessAxis: axis,
     lengthAxis: axis,
     cutouts: z.array(z.array(z.array(z.tuple([z.number(), z.number()])))).default([]),
+    groupId: z.string().optional(),
+    hidden: z.boolean().optional(),
   })
   .refine((board) => board.thicknessAxis !== board.lengthAxis, 'Thickness and length axes must differ');
 
@@ -36,6 +38,16 @@ export const projectSchema = z
     schemaVersion: z.number().int(),
     templates: z.array(templateSchema),
     boards: z.array(boardSchema),
+    groups: z
+      .array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          parentId: z.string().optional(),
+          hidden: z.boolean().optional(),
+        }),
+      )
+      .default([]),
     joints: z
       .array(
         z.object({
@@ -51,7 +63,12 @@ export const projectSchema = z
   .refine(
     (project) => project.boards.every((b) => project.templates.some((t) => t.id === b.templateId)),
     'Every board must use an existing template',
-  ) satisfies z.ZodType<Project>;
+  )
+  .refine((project) => {
+    const ids = new Set(project.groups.map((g) => g.id));
+    const known = (id?: string) => id === undefined || ids.has(id);
+    return project.boards.every((b) => known(b.groupId)) && project.groups.every((g) => known(g.parentId));
+  }, 'Every board and group must be in an existing group') satisfies z.ZodType<Project>;
 
 export function parseProject(data: unknown): Project {
   return projectSchema.parse(data);

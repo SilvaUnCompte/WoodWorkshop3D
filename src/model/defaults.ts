@@ -49,6 +49,7 @@ export function createProject(): Project {
     schemaVersion: SCHEMA_VERSION,
     templates: standardTemplates(),
     boards: [],
+    groups: [],
     joints: [],
     kerf: DEFAULT_KERF,
   };
