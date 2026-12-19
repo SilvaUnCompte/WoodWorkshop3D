@@ -4,7 +4,7 @@ import { fastenerLabel, materialName, templateLabel, templateName } from '../i18
 import { cuttingPlans } from '../model/cutting';
 import { computeEstimates, type CutItem } from '../model/estimates';
 import { detectJoints } from '../model/joints';
-import type { Store } from '../model/Store';
+import type { Project } from '../model/types';
 import { StepRenderer } from '../scene/StepRenderer';
 import { buildManual } from '../ui/manualSteps';
 import { downloadBlob } from '../utils/download';
@@ -37,9 +37,8 @@ function drawBoard(
 }
 
 /** Downloads the Estimates tab and the build manual as a PDF (jsPDF is loaded on demand). */
-export async function exportReport(store: Store): Promise<void> {
+export async function exportReport(project: Project): Promise<void> {
   const { jsPDF } = await import('jspdf');
-  const project = store.state;
   const joints = detectJoints(project);
   const estimates = computeEstimates(project, joints);
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -219,8 +218,7 @@ export async function exportReport(store: Store): Promise<void> {
 const csvCell = (value: string | number) => `"${String(value).replaceAll('"', '""')}"`;
 
 /** Cut list as CSV, for a spreadsheet or a cutting optimiser. */
-export function exportCutListCsv(store: Store): void {
-  const project = store.state;
+export function exportCutListCsv(project: Project): void {
   const { cutList } = computeEstimates(project, detectJoints(project));
   const rows = [t('report.csvHeader', { returnObjects: true }) as string[]];
   for (const { template, items } of cutList) {

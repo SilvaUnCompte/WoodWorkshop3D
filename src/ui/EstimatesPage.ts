@@ -4,8 +4,10 @@ import { cuttingPlans, type CuttingPlan } from '../model/cutting';
 import { hasGrain } from '../model/defaults';
 import { computeEstimates, type CutGroup, type Estimates } from '../model/estimates';
 import { detectJoints } from '../model/joints';
+import type { EditorState } from '../model/EditorState';
+import { childBoards, childGroups, OUTSIDE_GROUPS, scopedProject } from '../model/groups';
 import type { Store } from '../model/Store';
-import type { Cutout } from '../model/types';
+import type { Cutout, Project } from '../model/types';
 import { el } from '../utils/dom';
 import { formatArea, formatPrice } from '../utils/format';
 import { cuttingPlanSection, grainPattern } from './CuttingPlanView';
@@ -104,8 +106,38 @@ function cutGroup(group: CutGroup, scale: number): HTMLElement {
   );
 }
 
-function render(store: Store, estimates: Estimates, plans: CuttingPlan[]): (Node | string)[] {
-  const boardCount = store.state.boards.length;
+/** Toggles picking the root groups the estimates cover; "All" when none is picked. Hidden without groups. */
+function scopePicker(project: Project, editor: EditorState): HTMLElement | null {
+  if (!project.groups.length) return null;
+  const scope = editor.state.estimateScope;
+  const options: [key: string, label: string][] = childGroups(project).map((g) => [g.id, g.name]);
+  if (childBoards(project).length) options.push([OUTSIDE_GROUPS, t('estimates.outsideGroups')]);
+  const toggle = (text: string, active: boolean, onClick: () => void) =>
+    el('button', {
+      className: active ? 'tool-button active' : 'tool-button',
+      textContent: text,
+      onclick: onClick,
+    });
+  return el(
+    'div',
+    { className: 'scope-picker' },
+    toggle(t('estimates.allGroups'), !scope, () => editor.set({ estimateScope: undefined })),
+    ...options.map(([key, label]) =>
+      toggle(label, !!scope?.includes(key), () => {
+        const next = scope?.includes(key) ? scope.filter((k) => k !== key) : [...(scope ?? []), key];
+        editor.set({ estimateScope: next.length ? next : undefined });
+      }),
+    ),
+  );
+}
+
+function render(
+  store: Store,
+  project: Project,
+  estimates: Estimates,
+  plans: CuttingPlan[],
+): (Node | string)[] {
+  const boardCount = project.boards.length;
   const sheetCount = plans.reduce((sum, p) => sum + p.sheets.length, 0);
   const planSection = plans.length ? cuttingPlanSection(store, plans) : [];
   const longest = Math.max(1, ...estimates.cutList.flatMap((g) => g.items.map((i) => i.length)));
@@ -160,16 +192,27 @@ function render(store: Store, estimates: Estimates, plans: CuttingPlan[]): (Node
 }
 
 /** Estimates tab: cut list, fasteners and areas. */
-export function createEstimatesPage(store: Store, actions: EstimatesActions): HTMLElement {
+export function createEstimatesPage(
+  store: Store,
+  editor: EditorState,
+  actions: EstimatesActions,
+): HTMLElement {
   const content = el('div');
   const update = () => {
-    const project = store.state;
+    const project = scopedProject(store.state, editor.state.estimateScope);
     const joints = detectJoints(project);
     content.replaceChildren(
-      ...render(store, computeEstimates(project, joints), cuttingPlans(project, joints)),
+      scopePicker(store.state, editor) ?? '',
+      ...render(store, project, computeEstimates(project, joints), cuttingPlans(project, joints)),
     );
   };
   store.onChange(update);
+  let scope = editor.state.estimateScope;
+  editor.onChange((state) => {
+    if (state.estimateScope === scope) return;
+    scope = state.estimateScope;
+    update();
+  });
   update();
   return el(
     'section',
