@@ -1634,3 +1634,188 @@ svg .grain {
     grid-template-rows: 1fr;
   }
 }
+
+/* ---------- Phone ---------- */
+
+/* The report tabs (preparation, estimates, build manual) stay usable on a phone; the 3D editor is desktop only. */
+@media (max-width: 700px) {
+  .tab-bar {
+    padding: 0 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .tab {
+    padding: 0 8px;
+    flex-shrink: 0;
+    letter-spacing: 0.04em;
+  }
+
+  .tab-index {
+    display: none;
+  }
+
+  .language-switch {
+    flex-shrink: 0;
+    margin-left: 8px;
+  }
+
+  .page {
+    padding: 16px 12px 24px;
+  }
+
+  .page-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tile {
+    padding: 10px;
+  }
+
+  .tile-value {
+    font-size: 18px;
+  }
+
+  /* Tapping an info dot shows its text across the screen instead of overflowing it. */
+  .info:hover::after,
+  .info:focus::after {
+    position: fixed;
+    top: auto;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    margin-top: 22px;
+  }
+
+  .cut-group,
+  .plan-group {
+    padding: 8px 10px;
+  }
+
+  /* Drawing on its own row, then size and quantity, then the board names. */
+  .cut-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+
+  .cut-drawing,
+  .cut-names {
+    grid-column: 1 / -1;
+  }
+
+  .cut-drawing svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .fastener-list li {
+    max-width: none;
+  }
+
+  .section-header {
+    flex-wrap: wrap;
+  }
+
+  .plan-summary {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  /* Sheets scroll sideways rather than shrinking their labels out of reach. */
+  .plan-sheets {
+    overflow-x: auto;
+  }
+
+  .plan-sheets svg {
+    min-width: 560px;
+  }
+
+  /* Footer under the page instead of floating over it. */
+  .io-bar {
+    position: static;
+    flex-shrink: 0;
+    padding: 8px;
+    border-top: 1px solid var(--line);
+    background: var(--surface-solid);
+  }
+
+  .io-bar .tool-button {
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .overlay {
+    padding: 0;
+  }
+
+  .dialog {
+    height: 100%;
+    border: none;
+    border-radius: 0;
+  }
+
+  .dialog > header,
+  .dialog > footer {
+    gap: 10px;
+    padding: 8px 12px;
+  }
+
+  .dialog > footer .tool-button {
+    flex: 1;
+  }
+
+  /* Steps as a scrolling strip above the current step. */
+  .manual-body {
+    flex-direction: column;
+  }
+
+  .manual-toc {
+    display: flex;
+    flex-shrink: 0;
+    width: auto;
+    padding: 4px 8px;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    list-style-position: inside;
+    white-space: nowrap;
+  }
+
+  .manual-toc li {
+    padding: 6px 8px;
+  }
+
+  .manual-main {
+    padding: 12px;
+  }
+
+  .manual-main h2 {
+    font-size: 16px;
+  }
+
+  .manual-image {
+    width: 100%;
+  }
+
+  .manual-text {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+}
+
+/* Distances shown with Shift held (scene/DimensionLayer.ts). */
+.dimension-label.spacing-label {
+  border-style: dashed;
+  font-size: 11px;
+}

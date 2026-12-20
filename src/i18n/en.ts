@@ -232,6 +232,8 @@ export const en = {
       duplicate: 'Duplicate the selected board or group',
       copyPaste: 'Copy the selected board or group, paste a copy',
       selectAll: 'Select every board shown',
+      arrows: 'Move the selection by 10 mm (Alt: 1 mm, Ctrl: up / down), or pan the view',
+      spacing: 'Hold: distances to the boards around (click one to type it)',
       group: 'Group the selection / ungroup',
       delete: 'Delete the selected board or group',
       deselect: 'Deselect',

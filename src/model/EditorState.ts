@@ -23,6 +23,10 @@ export interface EditorFields {
   labelSides: Partial<Record<Axis, 1 | -1>>;
   /** Axis whose dimension label is being typed in. */
   editingAxis?: Axis;
+  /** Shift held: distances from the selection to the boards around it are shown. */
+  showSpacing: boolean;
+  /** Index of the spacing label being typed in (it stays shown once Shift is released). */
+  editingSpacing?: number;
   /** Boards laid flat with their dimensions. */
   flat: boolean;
   /** Joints hovered / clicked in the Joints tab. */
@@ -41,7 +45,13 @@ const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.s
 
 /** UI state that is not part of the project data (not saved, not undoable). */
 export class EditorState {
-  private fields: EditorFields = { tab: 'preparation', labelSides: {}, flat: false, extraSelected: [] };
+  private fields: EditorFields = {
+    tab: 'preparation',
+    labelSides: {},
+    flat: false,
+    extraSelected: [],
+    showSpacing: false,
+  };
   private readonly emitter = mitt<EditorEvents>();
 
   get state(): Readonly<EditorFields> {
@@ -61,6 +71,7 @@ export class EditorState {
     if (next.selectedId !== this.fields.selectedId) {
       next.labelSides = {};
       next.editingAxis = undefined;
+      next.editingSpacing = undefined;
       next.hoveredFace = undefined;
     }
     this.fields = next;

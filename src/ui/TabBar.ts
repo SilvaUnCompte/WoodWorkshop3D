@@ -12,7 +12,11 @@ export function createTabBar(editor: EditorState, onLanguage: (language: Languag
       t(`tabs.${tab}`),
     ),
   );
-  const render = () => buttons.forEach((b, i) => b.classList.toggle('active', TABS[i] === editor.state.tab));
+  const render = () => {
+    buttons.forEach((b, i) => b.classList.toggle('active', TABS[i] === editor.state.tab));
+    // The bar scrolls sideways on narrow screens.
+    buttons[TABS.indexOf(editor.state.tab)].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
   editor.onChange(render);
   render();
   const languages = el(

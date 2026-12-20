@@ -34,8 +34,13 @@ const estimatedProject = () => scopedProject(store.state, editor.state.estimateS
 const app = document.querySelector<HTMLElement>('#app')!;
 const viewport = el('div', { className: 'viewport' });
 const scene = new SceneManager(viewport, {
-  activate: (axis) => editor.set({ editingAxis: axis }),
-  cancel: () => editor.set({ editingAxis: undefined }),
+  activate: (axis) => editor.set({ editingAxis: axis, editingSpacing: undefined }),
+  activateSpacing: (index) => editor.set({ editingSpacing: index, editingAxis: undefined }),
+  cancel: () => editor.set({ editingAxis: undefined, editingSpacing: undefined }),
+  moveSelection(axis, delta) {
+    editor.set({ editingSpacing: undefined, showSpacing: false });
+    commands.moveBy(axis, delta);
+  },
   commit(axis, value) {
     const side = editor.state.labelSides[axis] ?? 1;
     editor.set({ editingAxis: undefined });
@@ -48,6 +53,9 @@ new JointPicking(scene, editor);
 const view = {
   setPreset: (preset: ViewPreset) => scene.setPreset(preset),
   fit: () => scene.fit(),
+  pan: (dx: number, dy: number) => scene.rig.pan(dx, dy),
+  screenAxis: (direction: 'right' | 'away') => scene.rig.screenAxis(direction),
+  looksHorizontally: () => scene.rig.looksHorizontally(),
 };
 registerShortcuts(store, editor, commands, view);
 
@@ -110,7 +118,8 @@ editor.onChange((state) => {
 app.dataset.tab = editor.state.tab;
 scene.setProject(store.state);
 scene.setEditor(editor.state);
-// Start where the work is: the editor once the furniture has boards.
-if (store.state.boards.length) editor.set({ tab: 'editor' });
+// Start where the work is: the editor once the furniture has boards, the estimates on a phone.
+const isPhone = matchMedia('(max-width: 700px)').matches;
+if (store.state.boards.length) editor.set({ tab: isPhone ? 'estimates' : 'editor' });
 
 if (import.meta.env.DEV) Object.assign(window, { store, editor, scene });

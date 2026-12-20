@@ -241,6 +241,8 @@ export const fr: Translations = {
       duplicate: 'Dupliquer la planche ou le groupe sélectionné',
       copyPaste: 'Copier la planche ou le groupe sélectionné, en coller une copie',
       selectAll: 'Sélectionner toutes les planches affichées',
+      arrows: 'Déplacer la sélection de 10 mm (Alt : 1 mm, Ctrl : haut / bas), ou la vue',
+      spacing: 'Maintenir : distances aux planches autour (clic pour la saisir)',
       group: 'Grouper la sélection / dégrouper',
       delete: 'Supprimer la planche ou le groupe sélectionné',
       deselect: 'Désélectionner',

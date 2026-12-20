@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Box3, PerspectiveCamera, Sphere, Vector3 } from 'three';
 import CameraControls from 'camera-controls';
+import type { Axis } from '../model/types';
+import { dominantAxis } from './three-utils';
 
 CameraControls.install({ THREE });
 
@@ -12,6 +14,10 @@ const WHEEL_ZOOM_SPEED = 2;
 /** Touchpad pinch (ctrl+wheel): many small events, scaled down to feel like the mouse wheel. */
 const PINCH_ZOOM_FACTOR = 0.8;
 const FIT_PADDING = 0.15;
+/** Below this vertical component of the view direction, the floor is seen too grazing to move things on it. */
+const GRAZING_SLOPE = 0.35;
+/** Share of the view height moved by one arrow key press. */
+const PAN_STEP = 0.1;
 
 export type ViewPreset = 'iso' | 'front' | 'side' | 'top';
 
@@ -88,6 +94,28 @@ export class CameraRig {
     const sphere = box.getBoundingSphere(new Sphere());
     sphere.radius *= 1 + FIT_PADDING;
     void this.controls.fitToSphere(sphere, animate);
+  }
+
+  /** Pans the view by `dx`, `dy` steps (right, up). */
+  pan(dx: number, dy: number): void {
+    const step = PAN_STEP * this.worldPerPixel(this.controls.getTarget(new Vector3())) * this.viewportHeight;
+    void this.controls.truck(dx * step, -dy * step, true);
+  }
+
+  /** Front and side views: the camera looks almost horizontally. */
+  looksHorizontally(): boolean {
+    return Math.abs(this.camera.getWorldDirection(new Vector3()).y) <= GRAZING_SLOPE;
+  }
+
+  /** Floor axis closest to the screen's right, or to "away from the viewer", with its way. */
+  screenAxis(direction: 'right' | 'away'): { axis: Axis; sign: 1 | -1 } {
+    const vector =
+      direction === 'right'
+        ? new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0)
+        : this.camera.getWorldDirection(new Vector3());
+    vector.y = 0;
+    const axis = dominantAxis(vector);
+    return { axis, sign: vector[axis] >= 0 ? 1 : -1 };
   }
 
   /** World length (mm) covered by one screen pixel at `point`. */

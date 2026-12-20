@@ -14,8 +14,6 @@ const MAGNET_PX = 10;
 /** Distance (mm) under which a hit point lies on an outer face of the board. */
 const FACE_TOLERANCE = 0.5;
 export const CLICK_TOLERANCE_PX = 4;
-/** Below this vertical component of the view direction, a horizontal drag plane is too grazing to use. */
-const GRAZING_SLOPE = 0.35;
 
 interface MoveDrag {
   kind: 'move';
@@ -212,7 +210,7 @@ export class Interaction {
    */
   private dragPlane(point: Vector3, vertical: boolean): Plane {
     const direction = this.scene.rig.camera.getWorldDirection(new Vector3());
-    const horizontal = !vertical && Math.abs(direction.y) > GRAZING_SLOPE;
+    const horizontal = !vertical && !this.scene.rig.looksHorizontally();
     direction.y = 0;
     const normal = horizontal ? axisVector('y') : axisVector(dominantAxis(direction));
     return new Plane().setFromNormalAndCoplanarPoint(normal, point);

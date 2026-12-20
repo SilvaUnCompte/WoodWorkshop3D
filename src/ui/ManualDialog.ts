@@ -70,6 +70,7 @@ export function openManual(project: Project): void {
     const step = steps[current];
     counter.textContent = steps.length ? t('manual.step', { n: current + 1, total: steps.length }) : '';
     toc.querySelectorAll('li').forEach((li, i) => li.classList.toggle('active', i === current));
+    toc.querySelector('li.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     previous.disabled = current === 0;
     next.disabled = current >= steps.length - 1;
     if (!step) {

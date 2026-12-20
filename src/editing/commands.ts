@@ -190,6 +190,11 @@ export class BoardCommands {
     this.updateEach((boards, project) => rotateBoards(project, boards, around));
   }
 
+  /** Moves the whole selection by `delta` along `axis`. */
+  moveBy(axis: Axis, delta: number): void {
+    this.updateEach((boards) => boards.forEach((board) => (board.origin[axis] += delta)));
+  }
+
   /** Moves each selected item so that its box starts at `value` along `axis`. */
   moveTo(axis: Axis, value: number): void {
     this.updateEach((boards, project) => {
