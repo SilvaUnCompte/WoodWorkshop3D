@@ -1,4 +1,5 @@
 import { AXES, boardBox, findTemplate } from './boards';
+import { withoutHiddenBoards } from './groups';
 import type { Joint } from './joints';
 import type { Project } from './types';
 
@@ -16,8 +17,11 @@ export interface Issue {
 export function validate(project: Project, joints: Joint[]): Issue[] {
   const issues: Issue[] = [];
   const boxes = project.boards.map((board) => ({ board, box: boardBox(project, board) }));
-  boxes.forEach((a, i) => {
-    for (const b of boxes.slice(i + 1)) {
+  // Hidden boards are out of the way while editing: no overlap reported with them.
+  const shown = new Set(withoutHiddenBoards(project).boards);
+  const visibleBoxes = boxes.filter(({ board }) => shown.has(board));
+  visibleBoxes.forEach((a, i) => {
+    for (const b of visibleBoxes.slice(i + 1)) {
       const overlapping = AXES.every(
         (axis) =>
           Math.min(a.box.max[axis], b.box.max[axis]) - Math.max(a.box.min[axis], b.box.min[axis]) >

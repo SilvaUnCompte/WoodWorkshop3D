@@ -1,4 +1,14 @@
-import { boardsBox, createBoard, findBoard, findTemplate, resizeBoards, rotateBoards } from '../model/boards';
+import {
+  boardBox,
+  boardsBox,
+  createBoard,
+  faceTouches,
+  findBoard,
+  findTemplate,
+  resizeBoards,
+  rotateBoards,
+  widthAxis,
+} from '../model/boards';
 import type { EditorState } from '../model/EditorState';
 import {
   extractSubtree,
@@ -17,6 +27,22 @@ import {
 } from '../model/groups';
 import type { Store } from '../model/Store';
 import type { Axis, Board, BoardGroup, Project, Vec3 } from '../model/types';
+
+/** `resizeBoards`, moving the face that is free when only one of the two lies against another board. */
+function resizeKeepingJoints(
+  project: Project,
+  boards: Board[],
+  axis: Axis,
+  size: number,
+  fromMin: boolean,
+): void {
+  const box = boardsBox(project, boards);
+  if (!box) return;
+  const others = project.boards.filter((b) => !boards.includes(b)).map((b) => boardBox(project, b));
+  const minJoined = faceTouches(box, others, axis, -1);
+  const maxJoined = faceTouches(box, others, axis, 1);
+  resizeBoards(project, boards, axis, size, minJoined === maxJoined ? fromMin : maxJoined);
+}
 
 /** Gap left between a new board and the existing ones when nothing is selected. */
 const NEW_BOARD_GAP = 100;
@@ -173,9 +199,23 @@ export class BoardCommands {
     });
   }
 
-  /** Scales each selected item to `size` along `axis`; `fromMin` keeps its max face in place. */
+  /**
+   * Scales each selected item to `size` along `axis`, keeping in place the face that lies against
+   * another board; when neither or both do, `fromMin` keeps the max face in place.
+   */
   resize(axis: Axis, size: number, fromMin = false): void {
-    this.updateEach((boards, project) => resizeBoards(project, boards, axis, size, fromMin));
+    this.updateEach((boards, project) => resizeKeepingJoints(project, boards, axis, size, fromMin));
+  }
+
+  /** Sets the length or width of every selected board, keeping its joints like `resize`. */
+  resizeDimension(dimension: 'length' | 'width', size: number): void {
+    const ids = this.selectedIds;
+    this.store.update((project) => {
+      for (const board of selectionBoards(project, ids)) {
+        const axis = dimension === 'length' ? board.lengthAxis : widthAxis(board);
+        resizeKeepingJoints(project, [board], axis, size, false);
+      }
+    });
   }
 
   /** Applies a change to every selected board (and the boards of the selected groups), as one undo step. */

@@ -21,6 +21,8 @@ import { collapsible, type Fold } from './collapsible';
 import { icon } from './icons';
 import { actionRow, numberField, readonlyField, selectField, textField } from './form';
 
+/** Step (mm) of the input arrows. */
+const EDITOR_STEP = 10;
 /** Captioned row of X / Y / Z number fields. */
 function axesRow(
   caption: string,
@@ -35,7 +37,9 @@ function axesRow(
     el(
       'div',
       { className: 'field-row' },
-      ...AXES.map((axis) => numberField(axis.toUpperCase(), value(axis), (v) => onCommit(axis, v), { min })),
+      ...AXES.map((axis) =>
+        numberField(axis.toUpperCase(), value(axis), (v) => onCommit(axis, v), { min, step: EDITOR_STEP }),
+      ),
     ),
   );
 }
@@ -87,11 +91,13 @@ function boardCard(project: Project, commands: BoardCommands, board: Board): HTM
     el(
       'div',
       { className: 'field-row' },
-      numberField(t('editor.length'), board.length, (v) => commands.edit((b) => (b.length = v)), {
+      numberField(t('editor.length'), board.length, (v) => commands.resizeDimension('length', v), {
         min: MIN_DIMENSION,
+        step: EDITOR_STEP,
       }),
-      numberField(t('editor.width'), board.width, (v) => commands.edit((b) => (b.width = v)), {
+      numberField(t('editor.width'), board.width, (v) => commands.resizeDimension('width', v), {
         min: MIN_DIMENSION,
+        step: EDITOR_STEP,
       }),
     ),
     readonlyField(t('editor.thickness'), `${boardThickness(project, board)} mm`),

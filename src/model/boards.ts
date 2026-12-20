@@ -64,6 +64,18 @@ export function facePatch(box: Box, axis: Axis, sign: 1 | -1): Box {
   return { min: { ...box.min, [axis]: coordinate }, max: { ...box.max, [axis]: coordinate } };
 }
 
+/** Whether the face of `box` on the `side` of `axis` lies against one of `others`, sharing some area. */
+export function faceTouches(box: Box, others: Box[], axis: Axis, side: 1 | -1, tolerance = 0.5): boolean {
+  const face = side > 0 ? box.max[axis] : box.min[axis];
+  return others.some(
+    (other) =>
+      Math.abs((side > 0 ? other.min[axis] : other.max[axis]) - face) <= tolerance &&
+      otherAxes(axis).every(
+        (a) => Math.min(box.max[a], other.max[a]) - Math.max(box.min[a], other.min[a]) > tolerance,
+      ),
+  );
+}
+
 /** Rounds to a tenth of a millimetre, to keep the scaled values readable. */
 const roundMm = (value: number) => Math.round(value * 10) / 10;
 

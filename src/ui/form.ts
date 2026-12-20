@@ -28,7 +28,7 @@ export function numberField(
     value: String(Math.round(value * 10) / 10),
     step: String(step),
   });
-  if (min !== undefined) input.min = String(min);
+  // No `min` attribute: it would become the base of the steps (1, 11, 21… with a step of 10).
   input.addEventListener('change', () => {
     const parsed = Number(input.value);
     if (input.value === '' || Number.isNaN(parsed) || (min !== undefined && parsed < min)) {
