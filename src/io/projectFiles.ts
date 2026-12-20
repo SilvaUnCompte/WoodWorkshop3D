@@ -4,11 +4,12 @@ import type { Store } from '../model/Store';
 import { toast } from '../ui/toast';
 import { downloadBlob, pickTextFile } from '../utils/download';
 
-const BASE_NAME = 'woodworkshop3d';
+/** Name of every downloaded file, before its extension. */
+export const FILE_BASE_NAME = 'woodworkshop3d';
 
 export function exportJson(store: Store): void {
   const blob = new Blob([JSON.stringify(store.state, null, 2)], { type: 'application/json' });
-  downloadBlob(blob, `${BASE_NAME}.json`);
+  downloadBlob(blob, `${FILE_BASE_NAME}.json`);
 }
 
 /** Replaces the project with a JSON file chosen by the user. Returns true on success. */

@@ -8,9 +8,9 @@ import type { Project } from '../model/types';
 import { StepRenderer } from '../scene/StepRenderer';
 import { buildManual } from '../ui/manualSteps';
 import { downloadBlob } from '../utils/download';
+import { FILE_BASE_NAME } from './projectFiles';
 import { formatArea, formatPrice } from '../utils/format';
 
-const BASE_NAME = 'woodworkshop3d';
 /** A4 portrait, in mm. */
 const PAGE = { width: 210, height: 297, margin: 15 };
 /** Paper width (mm) of the longest board drawing. */
@@ -212,7 +212,7 @@ export async function exportReport(project: Project): Promise<void> {
   } finally {
     renderer.dispose();
   }
-  downloadBlob(pdf.output('blob'), `${BASE_NAME}-report.pdf`);
+  downloadBlob(pdf.output('blob'), `${FILE_BASE_NAME}-report.pdf`);
 }
 
 const csvCell = (value: string | number) => `"${String(value).replaceAll('"', '""')}"`;
@@ -235,5 +235,5 @@ export function exportCutListCsv(project: Project): void {
     }
   }
   const csv = rows.map((row) => row.map(csvCell).join(',')).join('\n');
-  downloadBlob(new Blob([csv], { type: 'text/csv' }), `${BASE_NAME}-cut-list.csv`);
+  downloadBlob(new Blob([csv], { type: 'text/csv' }), `${FILE_BASE_NAME}-cut-list.csv`);
 }

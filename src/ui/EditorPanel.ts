@@ -18,6 +18,7 @@ import type { Axis, Board, BoardGroup, Project } from '../model/types';
 import { el } from '../utils/dom';
 import { openCutoutDialog } from './CutoutDialog';
 import { collapsible, type Fold } from './collapsible';
+import { popupMenu } from './popupMenu';
 import { icon } from './icons';
 import { actionRow, numberField, readonlyField, selectField, textField } from './form';
 
@@ -189,17 +190,13 @@ export function createEditorPanel(store: Store, editor: EditorState, commands: B
   const title = el('h2');
   // Floats over the list, below the header buttons.
   const menuSlot = el('div', { className: 'add-menu-slot' });
-  let menuOpen = false;
-  const toggleMenu = (open = !menuOpen) => {
-    menuOpen = open;
-    menuSlot.replaceChildren(open ? addMenu(store, editor, commands, () => toggleMenu(false)) : '');
-  };
   const addButton = el('button', {
     className: 'add-button',
     textContent: '+',
     title: t('editor.addBoard'),
-    onclick: () => toggleMenu(),
+    onclick: () => menu.toggle(),
   });
+  const menu = popupMenu(addButton, menuSlot, (close) => addMenu(store, editor, commands, close));
   const groupButton = el(
     'button',
     { className: 'add-button', title: t('editor.newGroupTitle'), onclick: () => commands.group() },
@@ -350,7 +347,7 @@ export function createEditorPanel(store: Store, editor: EditorState, commands: B
       list.append(el('li', { className: 'empty', textContent: t('editor.noBoard') }));
     }
     list.querySelector('li.selected')?.scrollIntoView({ block: 'nearest' });
-    if (menuOpen) toggleMenu(true);
+    if (menu.isOpen()) menu.toggle(true);
   };
 
   let lastSelected: string | undefined;
@@ -377,8 +374,5 @@ export function createEditorPanel(store: Store, editor: EditorState, commands: B
     el('div', { className: 'header-buttons' }, groupButton, addButton),
     menuSlot,
   );
-  document.addEventListener('pointerdown', (event) => {
-    if (menuOpen && !header.contains(event.target as Node)) toggleMenu(false);
-  });
   return el('aside', { className: 'side-panel' }, header, list);
 }

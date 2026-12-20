@@ -1,8 +1,12 @@
 import mitt from 'mitt';
-import type { Axis } from './types';
+import type { Axis, Finish } from './types';
 
-export const TABS = ['preparation', 'editor', 'joints', 'estimates'] as const;
+export const TABS = ['preparation', 'editor', 'joints', 'estimates', 'visualization'] as const;
 export type Tab = (typeof TABS)[number];
+
+/** Visualization tools: paint a whole board or one face, or the settings of the floor or the walls. */
+export const VISUAL_TOOLS = ['bucket', 'drop', 'floor', 'walls'] as const;
+export type VisualTool = (typeof VISUAL_TOOLS)[number];
 
 /** A face of the selection box: the axis of its normal and on which side of the box it is. */
 export interface Face {
@@ -34,6 +38,10 @@ export interface EditorFields {
   selectedJoint?: string;
   /** Root groups counted in the Estimates tab (see `scopedProject`), every board when undefined. */
   estimateScope?: string[];
+  visualTool: VisualTool;
+  /** Colour (#rrggbb) of the paint tools; undefined removes the paint (natural material). */
+  paintColor?: string;
+  paintFinish: Finish;
 }
 
 type EditorEvents = { change: EditorFields };
@@ -51,6 +59,9 @@ export class EditorState {
     flat: false,
     extraSelected: [],
     showSpacing: false,
+    visualTool: 'bucket',
+    paintColor: '#3d6f8e',
+    paintFinish: 'paint',
   };
   private readonly emitter = mitt<EditorEvents>();
 

@@ -55,7 +55,7 @@ interface BoardView {
 }
 
 /** Local frame of a board mesh: length along x, thickness along y, width along z. */
-function assembledPose(project: Project, board: Board): Pose & { flipped: boolean } {
+export function assembledPose(project: Project, board: Board): Pose & { flipped: boolean } {
   const z = axisVector(widthAxis(board));
   const basis = new Matrix4().makeBasis(axisVector(board.lengthAxis), axisVector(board.thicknessAxis), z);
   // Flip the width axis to keep a proper rotation (the geometry gets mirrored to match).
@@ -93,7 +93,7 @@ function grainLines(board: Board, thickness: number, flipped: boolean): LineSegm
 }
 
 /** Box, or the board outline extruded with its cutouts, centred like the box. */
-function boardGeometry(board: Board, thickness: number, flipped: boolean): BufferGeometry {
+export function boardGeometry(board: Board, thickness: number, flipped: boolean): BufferGeometry {
   const { length, width } = board;
   if (!board.cutouts.length) return new BoxGeometry(length, thickness, width);
   const toVector = ([u, v]: [number, number]) => new Vector2(u, flipped ? width - v : v);

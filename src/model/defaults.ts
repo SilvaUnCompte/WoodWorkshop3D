@@ -1,4 +1,4 @@
-import type { BoardTemplate, Project } from './types';
+import type { BoardTemplate, Project, Room } from './types';
 
 export const SCHEMA_VERSION = 1;
 
@@ -43,6 +43,16 @@ export const sheetSize = (template: BoardTemplate) =>
 
 export const hasGrain = (template: BoardTemplate) =>
   template.grain ?? GRAINED_MATERIALS.includes(template.material);
+
+/** Textures offered for the room of the Visualization tab (`visualization.textures.*`). */
+export const FLOOR_TEXTURES = ['plain', 'parquet', 'tiles', 'concrete', 'carpet'] as const;
+export const WALL_TEXTURES = ['plain', 'plaster', 'brick', 'stripes', 'panelling'] as const;
+export type TextureId = (typeof FLOOR_TEXTURES)[number] | (typeof WALL_TEXTURES)[number];
+
+export const DEFAULT_ROOM: Room = {
+  floor: { texture: 'parquet', color: '#ffffff' },
+  walls: { texture: 'plain', color: '#e8e4dc' },
+};
 
 export function createProject(): Project {
   return {

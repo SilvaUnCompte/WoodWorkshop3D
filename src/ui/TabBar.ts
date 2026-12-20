@@ -2,7 +2,7 @@ import { TABS, type EditorState } from '../model/EditorState';
 import { LANGUAGES, language, t, type Language } from '../i18n';
 import { el } from '../utils/dom';
 
-/** Top bar switching between the four steps of the workflow (keys 1 to 4). */
+/** Top bar switching between the steps of the workflow (keys 1 to 5). */
 export function createTabBar(editor: EditorState, onLanguage: (language: Language) => void): HTMLElement {
   const buttons = TABS.map((tab, index) =>
     el(

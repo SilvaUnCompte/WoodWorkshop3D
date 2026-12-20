@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import { TABS } from '../model/EditorState';
 import { el } from '../utils/dom';
 import { openOverlay } from './overlay';
 
@@ -7,7 +8,7 @@ const SECTIONS: { title: 'keyboard' | 'mouse' | 'cutout'; rows: [id: string, key
   {
     title: 'keyboard',
     rows: [
-      ['tabs', '1 – 4'],
+      ['tabs', `1 – ${TABS.length}`],
       ['undoRedo', 'Ctrl+Z · Ctrl+Y'],
       ['views', 'Q · F · S · T'],
       ['recenter', 'Home'],

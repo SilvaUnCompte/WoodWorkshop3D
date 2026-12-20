@@ -32,6 +32,24 @@ export type Ring = Point2[];
 /** Hole through a board: outer ring, then the rings of the wood islands left inside it. */
 export type Cutout = Ring[];
 
+/** Face of a board: the min (-) or max (+) side along its thickness, length or width. */
+export type BoardFace = `${'thickness' | 'length' | 'width'}${'+' | '-'}`;
+
+/** Paint covers the material with a plain colour; varnish tints it, the wood grain still showing. */
+export type Finish = 'paint' | 'varnish';
+
+/** Colour (#rrggbb) and finish applied in the Visualization tab. */
+export interface Coat {
+  color: string;
+  finish: Finish;
+}
+
+/** Coat of the whole board, then of single faces over it (null: left bare on a painted board). */
+export interface BoardPaint {
+  coat?: Coat;
+  faces?: Partial<Record<BoardFace, Coat | null>>;
+}
+
 /**
  * Axis-aligned board. Its thickness comes from the template; `thicknessAxis` and `lengthAxis`
  * say along which world axes the thickness and the length lie (the width takes the last one).
@@ -51,6 +69,7 @@ export interface Board {
   groupId?: string;
   /** Not shown in the editor (still counted in the estimates). */
   hidden?: boolean;
+  paint?: BoardPaint;
 }
 
 /** Named set of boards and groups, transformed and shown or hidden together. */
@@ -77,6 +96,17 @@ export interface JointSetting {
   reversed?: boolean;
 }
 
+/** Floor or walls of the Visualization room: a texture id and a colour (#rrggbb) tinting it. */
+export interface RoomSurface {
+  texture: string;
+  color: string;
+}
+
+export interface Room {
+  floor: RoomSurface;
+  walls: RoomSurface;
+}
+
 export interface Project {
   schemaVersion: number;
   templates: BoardTemplate[];
@@ -85,4 +115,6 @@ export interface Project {
   joints: JointSetting[];
   /** Saw blade width (mm) lost between two pieces. */
   kerf: number;
+  /** Room the furniture is shown in, in the Visualization tab. Default room when omitted. */
+  room?: Room;
 }

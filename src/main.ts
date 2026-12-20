@@ -1,7 +1,9 @@
 import './style.css';
 import { setLanguage } from './i18n';
 import { BoardCommands } from './editing/commands';
+import { PaintCommands } from './editing/paint';
 import { exportJson, importJson } from './io/projectFiles';
+import { exportModel } from './io/modelExport';
 import { exportCutListCsv, exportReport } from './io/report';
 import { createProject } from './model/defaults';
 import { EditorState, type Tab } from './model/EditorState';
@@ -12,6 +14,7 @@ import type { ViewPreset } from './scene/CameraRig';
 import { Interaction } from './scene/Interaction';
 import { JointPicking } from './scene/JointPicking';
 import { SceneManager } from './scene/SceneManager';
+import { VisualizationView } from './scene/VisualizationView';
 import { createEditorPanel } from './ui/EditorPanel';
 import { createControlsHint, createEditorToolbar } from './ui/EditorToolbar';
 import { createIoBar } from './ui/IoBar';
@@ -22,12 +25,14 @@ import { openManual } from './ui/ManualDialog';
 import { createPreparationPage } from './ui/PreparationPage';
 import { registerShortcuts } from './ui/shortcuts';
 import { createTabBar } from './ui/TabBar';
+import { createVisualizationPanel } from './ui/VisualizationPanel';
 import { el } from './utils/dom';
 
 const store = new Store(loadSavedProject() ?? createProject());
 const editor = new EditorState();
 enableAutosave(store);
 const commands = new BoardCommands(store, editor);
+const paint = new PaintCommands(store);
 /** The boards of the groups picked in the Estimates tab: what the estimates and their exports cover. */
 const estimatedProject = () => scopedProject(store.state, editor.state.estimateScope);
 
@@ -48,6 +53,14 @@ const scene = new SceneManager(viewport, {
   },
 });
 new Interaction(viewport, scene, store, editor);
+
+const visualViewport = el('div', { className: 'viewport' });
+const visualization = new VisualizationView(visualViewport, (boardId, face) => {
+  const { visualTool, paintColor, paintFinish } = editor.state;
+  const coat = paintColor ? { color: paintColor, finish: paintFinish } : undefined;
+  if (visualTool === 'bucket') paint.paintBoard(boardId, coat);
+  else if (visualTool === 'drop') paint.paintFace(boardId, face, coat);
+});
 new JointPicking(scene, editor);
 
 const view = {
@@ -86,10 +99,17 @@ app.append(
       openManual: () => openManual(estimatedProject()),
     }),
   ),
+  el(
+    'div',
+    { className: 'tab-content visualization-tab' },
+    visualViewport,
+    createVisualizationPanel(store, editor, paint),
+  ),
   createIoBar({
     importJson: () => void importJson(store),
     exportJson: () => exportJson(store),
     exportReport: () => void exportReport(estimatedProject()),
+    exportModel: () => void exportModel(store.state),
   }),
 );
 
@@ -98,12 +118,15 @@ store.onChange((project) => {
   const existing = editor.selectedIds.filter((id) => nodeExists(project, id));
   if (existing.length !== editor.selectedIds.length) editor.selectAll(existing);
   scene.setProject(project);
+  visualization.setProject(project);
 });
 
 let previous = editor.state;
 editor.onChange((state) => {
   app.dataset.tab = state.tab;
   scene.setEditor(state);
+  visualViewport.dataset.tool = state.visualTool;
+  visualization.setActive(state.tab === 'visualization');
   if (state.flat !== previous.flat) {
     scene.setPreset(state.flat ? 'top' : 'iso');
     scene.fit();
@@ -118,6 +141,8 @@ editor.onChange((state) => {
 app.dataset.tab = editor.state.tab;
 scene.setProject(store.state);
 scene.setEditor(editor.state);
+visualization.setProject(store.state);
+visualViewport.dataset.tool = editor.state.visualTool;
 // Start where the work is: the editor once the furniture has boards, the estimates on a phone.
 const isPhone = matchMedia('(max-width: 700px)').matches;
 if (store.state.boards.length) editor.set({ tab: isPhone ? 'estimates' : 'editor' });

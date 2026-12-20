@@ -16,10 +16,10 @@ export function clearGroup(group: Object3D): void {
     child.traverse((object) => {
       const disposable = object as Object3D & {
         geometry?: { dispose(): void };
-        material?: { dispose(): void };
+        material?: { dispose(): void } | { dispose(): void }[];
       };
       disposable.geometry?.dispose();
-      disposable.material?.dispose();
+      [disposable.material ?? []].flat().forEach((material) => material.dispose());
       // CSS2D labels keep a DOM node that must be removed explicitly.
       (object as Object3D & { element?: HTMLElement }).element?.remove();
     });
