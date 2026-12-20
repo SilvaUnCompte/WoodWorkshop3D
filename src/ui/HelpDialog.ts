@@ -15,6 +15,7 @@ const SECTIONS: { title: 'keyboard' | 'mouse' | 'cutout'; rows: [id: string, key
       ['rotate', 'R · Shift+R'],
       ['duplicate', 'Ctrl+D'],
       ['copyPaste', 'Ctrl+C · Ctrl+V'],
+      ['selectAll', 'Ctrl+A'],
       ['group', 'Ctrl+G · Ctrl+Shift+G'],
       ['delete', 'Del'],
       ['deselect', 'Esc'],

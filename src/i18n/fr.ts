@@ -240,6 +240,7 @@ export const fr: Translations = {
       rotate: 'Pivoter / basculer la planche ou le groupe sélectionné',
       duplicate: 'Dupliquer la planche ou le groupe sélectionné',
       copyPaste: 'Copier la planche ou le groupe sélectionné, en coller une copie',
+      selectAll: 'Sélectionner toutes les planches affichées',
       group: 'Grouper la sélection / dégrouper',
       delete: 'Supprimer la planche ou le groupe sélectionné',
       deselect: 'Désélectionner',

@@ -231,6 +231,7 @@ export const en = {
       rotate: 'Turn / tip over the selected board or group',
       duplicate: 'Duplicate the selected board or group',
       copyPaste: 'Copy the selected board or group, paste a copy',
+      selectAll: 'Select every board shown',
       group: 'Group the selection / ungroup',
       delete: 'Delete the selected board or group',
       deselect: 'Deselect',

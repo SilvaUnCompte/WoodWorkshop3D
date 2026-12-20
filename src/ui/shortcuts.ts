@@ -1,5 +1,6 @@
 import type { BoardCommands } from '../editing/commands';
 import { TABS, type EditorState } from '../model/EditorState';
+import { treeOrder, withoutHiddenBoards } from '../model/groups';
 import type { Store } from '../model/Store';
 import type { ViewPreset } from '../scene/CameraRig';
 import { openHelp } from './HelpDialog';
@@ -52,6 +53,10 @@ export function registerShortcuts(
       commands.copy();
     } else if (editing && ctrl && key === 'v') {
       commands.paste();
+    } else if (editing && ctrl && key === 'a') {
+      // Every board shown, in the order of the panel, instead of the page text.
+      const shown = new Set(withoutHiddenBoards(store.state).boards.map((b) => b.id));
+      editor.selectAll(treeOrder(store.state).filter((id) => shown.has(id)));
     } else if (editing && ctrl && key === 'g') {
       if (event.shiftKey) commands.ungroup();
       else commands.group();

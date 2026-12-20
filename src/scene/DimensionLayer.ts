@@ -10,6 +10,8 @@ import { clearGroup, cssObject } from './three-utils';
 
 /** Gap (mm) between a face and its dimension label. */
 const LABEL_OFFSET = 60;
+/** For a group, the horizontal axis its label of each dimension is pushed along. */
+const ACROSS: Record<Axis, Axis> = { x: 'z', y: 'x', z: 'x' };
 
 export interface DimensionActions {
   activate(axis: Axis): void;
@@ -44,9 +46,11 @@ export class DimensionLayer {
     const axes =
       boards.length === 1 && single.id === editor.selectedId ? [single.lengthAxis, widthAxis(single)] : AXES;
     for (const axis of axes) {
-      const side = editor.labelSides[axis] ?? 1;
+      // Beside the edge it measures: centred along `axis`, pushed out across it.
+      const across = axes.length === 2 ? axes.find((a) => a !== axis)! : ACROSS[axis];
+      const side = editor.labelSides[across] ?? 1;
       const position = boxCenter(box);
-      position[axis] = (side > 0 ? box.max[axis] : box.min[axis]) + side * LABEL_OFFSET;
+      position[across] = (side > 0 ? box.max[across] : box.min[across]) + side * LABEL_OFFSET;
       const label = editableLabel({
         value: box.max[axis] - box.min[axis],
         unit: ' mm',
