@@ -105,7 +105,11 @@ export interface RoomSurface {
 export interface Room {
   floor: RoomSurface;
   walls: RoomSurface;
+  /** Quarter turns of the furniture around the vertical, counterclockwise seen from above (0 to 3). */
+  turns?: number;
 }
+
+export type RoomPart = 'floor' | 'walls';
 
 export interface Project {
   schemaVersion: number;

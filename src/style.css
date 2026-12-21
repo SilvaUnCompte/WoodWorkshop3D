@@ -404,6 +404,14 @@ input[type='checkbox'] {
   background: #e8e8e8 center / 160% auto;
 }
 
+.turn-buttons {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+}
+
 /* ---------- Pages (non-3D tabs) ---------- */
 
 .page {
@@ -1960,6 +1968,11 @@ svg .grain {
 }
 
 @media (max-width: 700px) {
+  .turn-buttons {
+    top: 12px;
+    bottom: auto;
+  }
+
   /* Tools under the room instead of over it. */
   .visual-panel {
     top: auto;

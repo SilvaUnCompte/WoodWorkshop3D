@@ -75,7 +75,9 @@ export const projectSchema = z
       )
       .default([]),
     kerf: z.number().nonnegative().default(DEFAULT_KERF),
-    room: z.object({ floor: surface, walls: surface }).optional(),
+    room: z
+      .object({ floor: surface, walls: surface, turns: z.number().int().min(0).max(3).optional() })
+      .optional(),
   })
   .refine(
     (project) => project.boards.every((b) => project.templates.some((t) => t.id === b.templateId)),

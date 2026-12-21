@@ -25,7 +25,7 @@ import { openManual } from './ui/ManualDialog';
 import { createPreparationPage } from './ui/PreparationPage';
 import { registerShortcuts } from './ui/shortcuts';
 import { createTabBar } from './ui/TabBar';
-import { createVisualizationPanel } from './ui/VisualizationPanel';
+import { createTurnButtons, createVisualizationPanel } from './ui/VisualizationPanel';
 import { el } from './utils/dom';
 
 const store = new Store(loadSavedProject() ?? createProject());
@@ -104,6 +104,7 @@ app.append(
     { className: 'tab-content visualization-tab' },
     visualViewport,
     createVisualizationPanel(store, editor, paint),
+    createTurnButtons(paint),
   ),
   createIoBar({
     importJson: () => void importJson(store),

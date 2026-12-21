@@ -166,6 +166,8 @@ export const en = {
     color: 'Colour',
     customColor: 'Pick any colour',
     natural: 'Natural: removes the paint',
+    turnLeft: 'Turn the furniture a quarter turn to the left',
+    turnRight: 'Turn the furniture a quarter turn to the right',
     texture: 'Texture',
     textures: {
       plain: 'Plain',

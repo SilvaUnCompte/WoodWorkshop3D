@@ -1,7 +1,7 @@
 import { findBoard } from '../model/boards';
 import { DEFAULT_ROOM } from '../model/defaults';
 import type { Store } from '../model/Store';
-import type { BoardFace, Coat, Room, RoomSurface } from '../model/types';
+import type { BoardFace, Coat, Room, RoomPart, RoomSurface } from '../model/types';
 
 /** Changes made in the Visualization tab, each one undoable. A coat of undefined removes the paint. */
 export class PaintCommands {
@@ -30,11 +30,19 @@ export class PaintCommands {
     });
   }
 
-  setSurface(part: keyof Room, patch: Partial<RoomSurface>): void {
+  setSurface(part: RoomPart, patch: Partial<RoomSurface>): void {
+    this.updateRoom((room) => (room[part] = { ...room[part], ...patch }));
+  }
+
+  /** Turns the furniture by a quarter turn in the room, counterclockwise seen from above (-1: clockwise). */
+  turnFurniture(direction: 1 | -1): void {
+    this.updateRoom((room) => (room.turns = ((room.turns ?? 0) + direction + 4) % 4));
+  }
+
+  private updateRoom(recipe: (room: Room) => void): void {
     this.store.update((project) => {
-      const room = project.room ?? structuredClone(DEFAULT_ROOM);
-      room[part] = { ...room[part], ...patch };
-      project.room = room;
+      project.room ??= structuredClone(DEFAULT_ROOM);
+      recipe(project.room);
     });
   }
 }

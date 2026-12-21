@@ -126,8 +126,14 @@ export class VisualizationView {
     this.dirty = false;
     clearGroup(this.content);
     this.furniture = buildFurniture(this.project);
-    this.content.add(this.furniture);
-    this.box.setFromObject(this.furniture);
+    // Turned around its own centre, then the room is built around it.
+    const center = new Box3().setFromObject(this.furniture).getCenter(new Vector3());
+    this.furniture.position.set(-center.x, 0, -center.z);
+    const turned = new Group().add(this.furniture);
+    turned.position.set(center.x, 0, center.z);
+    turned.rotation.y = ((this.project.room?.turns ?? 0) * Math.PI) / 2;
+    this.content.add(turned);
+    this.box.setFromObject(turned);
     if (this.box.isEmpty())
       this.box.setFromCenterAndSize(new Vector3(0, EMPTY_SIZE / 2, 0), new Vector3().setScalar(EMPTY_SIZE));
     this.buildRoom(this.project.room ?? DEFAULT_ROOM);

@@ -173,6 +173,8 @@ export const fr: Translations = {
     color: 'Couleur',
     customColor: 'Choisir une couleur précise',
     natural: 'Naturel : retire la peinture',
+    turnLeft: "Tourner le meuble d'un quart de tour vers la gauche",
+    turnRight: "Tourner le meuble d'un quart de tour vers la droite",
     texture: 'Texture',
     textures: {
       plain: 'Uni',

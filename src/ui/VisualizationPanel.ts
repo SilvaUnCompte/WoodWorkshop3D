@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import { DEFAULT_ROOM, FLOOR_TEXTURES, WALL_TEXTURES } from '../model/defaults';
 import { VISUAL_TOOLS, type EditorFields, type EditorState, type VisualTool } from '../model/EditorState';
 import type { Store } from '../model/Store';
-import type { Finish, Room } from '../model/types';
+import type { Finish, RoomPart } from '../model/types';
 import { texturePreview } from '../scene/textures';
 import { el } from '../utils/dom';
 import { icon } from './icons';
@@ -23,7 +23,7 @@ const SWATCHES = [
 ];
 const ROOM_PARTS: Record<
   Extract<VisualTool, 'floor' | 'walls'>,
-  { part: keyof Room; textures: readonly string[] }
+  { part: RoomPart; textures: readonly string[] }
 > = {
   floor: { part: 'floor', textures: FLOOR_TEXTURES },
   walls: { part: 'walls', textures: WALL_TEXTURES },
@@ -162,4 +162,16 @@ export function createVisualizationPanel(
     el('div', { className: 'visual-tools' }, ...toolButtons),
     options,
   );
+}
+
+/** Bottom left of the Visualization tab: turns the furniture a quarter turn either way, the room staying put. */
+export function createTurnButtons(paint: PaintCommands): HTMLElement {
+  const button = (text: string, direction: 1 | -1) =>
+    el('button', {
+      className: 'tool-button',
+      textContent: text,
+      title: t(direction > 0 ? 'visualization.turnLeft' : 'visualization.turnRight'),
+      onclick: () => paint.turnFurniture(direction),
+    });
+  return el('div', { className: 'turn-buttons' }, button('↺ 90°', 1), button('↻ 90°', -1));
 }
